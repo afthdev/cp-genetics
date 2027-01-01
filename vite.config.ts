@@ -25,12 +25,12 @@ export default defineConfig({
   },
   server: {
     host: '127.0.0.1',
-    port: 5176,
+    port: 5179,
     headers: securityHeaders,
   },
   preview: {
     host: '127.0.0.1',
-    port: 4176,
+    port: 4179,
     headers: securityHeaders,
   },
 });

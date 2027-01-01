@@ -58,33 +58,34 @@ function buildPedestal(sex: Sex, accentHex?: number, radius = 0.62): THREE.Group
 function createEyeAssembly(irisHex: string, scale = 1): THREE.Group {
   const eye = new THREE.Group();
   const sclera = new THREE.Mesh(
-    new THREE.SphereGeometry(0.038 * scale, 16, 16),
-    new THREE.MeshPhysicalMaterial({ color: 0xfbfbfa, roughness: 0.1, clearcoat: 0.9 })
+    new THREE.SphereGeometry(0.038 * scale, 18, 16),
+    new THREE.MeshPhysicalMaterial({ color: 0xfbfbfa, roughness: 0.14, clearcoat: 0.85 })
   );
   eye.add(sclera);
 
+  // Position iris & pupil cleanly proud of sclera's front curvature (+0.038)
   const iris = new THREE.Mesh(
-    new THREE.SphereGeometry(0.024 * scale, 14, 14),
-    new THREE.MeshPhysicalMaterial({ color: irisHex, roughness: 0.18, clearcoat: 0.8 })
+    new THREE.SphereGeometry(0.029 * scale, 16, 14),
+    new THREE.MeshPhysicalMaterial({ color: irisHex, roughness: 0.2, clearcoat: 0.75 })
   );
-  iris.position.z = 0.021 * scale;
-  iris.scale.set(1, 1, 0.55);
+  iris.position.z = 0.028 * scale;
+  iris.scale.set(1, 1, 0.48);
   eye.add(iris);
 
   const pupil = new THREE.Mesh(
-    new THREE.SphereGeometry(0.012 * scale, 12, 12),
-    new THREE.MeshStandardMaterial({ color: 0x0b0c10, roughness: 0.1 })
+    new THREE.SphereGeometry(0.016 * scale, 14, 12),
+    new THREE.MeshStandardMaterial({ color: 0x0b0c10, roughness: 0.12 })
   );
-  pupil.position.z = 0.031 * scale;
-  pupil.scale.set(1, 1, 0.4);
+  pupil.position.z = 0.036 * scale;
+  pupil.scale.set(1, 1, 0.42);
   eye.add(pupil);
 
   // Specular catchlight dot
   const glint = new THREE.Mesh(
-    new THREE.SphereGeometry(0.005 * scale, 8, 8),
+    new THREE.SphereGeometry(0.006 * scale, 8, 8),
     new THREE.MeshBasicMaterial({ color: 0xffffff })
   );
-  glint.position.set(0.009 * scale, 0.009 * scale, 0.035 * scale);
+  glint.position.set(0.01 * scale, 0.01 * scale, 0.043 * scale);
   eye.add(glint);
 
   return eye;

@@ -18,15 +18,15 @@ export interface StageSpecimens {
 
 const CAMERA_PRESETS: Record<StageCameraMode, { pos: THREE.Vector3; target: THREE.Vector3 }> = {
   parents: {
-    pos: new THREE.Vector3(0, 1.85, 5.2),
+    pos: new THREE.Vector3(0, 1.9, 5.65),
     target: new THREE.Vector3(0, 0.95, 0),
   },
   trio: {
-    pos: new THREE.Vector3(0, 2.05, 5.75),
-    target: new THREE.Vector3(0, 0.9, 0.2),
+    pos: new THREE.Vector3(0, 2.1, 6.45),
+    target: new THREE.Vector3(0, 0.92, 0.15),
   },
   offspring: {
-    pos: new THREE.Vector3(0, 1.55, 3.2),
+    pos: new THREE.Vector3(0, 1.55, 3.35),
     target: new THREE.Vector3(0, 0.78, 0.55),
   },
 };
@@ -222,24 +222,25 @@ export class GeneticsSceneController {
 
     // Pull parents gently inward during the genetic cross peak
     const inward = crossProgress > 0 ? Math.sin(crossProgress * Math.PI) * 0.34 : 0;
-    const parentX = (this.cameraMode === 'trio' ? 1.55 : 1.25) - inward;
+    const parentX = (this.cameraMode === 'trio' ? 1.44 : 1.2) - inward;
     const parentZ = this.cameraMode === 'trio' ? -0.35 : 0.0;
 
     if (this.maleRig) {
       this.maleRig.root.visible = showParents;
       this.maleRig.root.position.set(-parentX, 0, parentZ);
-      this.maleRig.root.rotation.y = this.cameraMode === 'trio' ? 0.24 : 0.32;
+      this.maleRig.root.rotation.y = this.cameraMode === 'trio' ? 0.34 : 0.42;
     }
 
     if (this.femaleRig) {
       this.femaleRig.root.visible = showParents;
       this.femaleRig.root.position.set(parentX, 0, parentZ);
-      this.femaleRig.root.rotation.y = this.cameraMode === 'trio' ? -0.24 : -0.32;
+      this.femaleRig.root.rotation.y = this.cameraMode === 'trio' ? -0.34 : -0.42;
     }
 
     if (this.offspringRig) {
       this.offspringRig.root.visible = showOffspring;
       this.offspringRig.root.position.set(0, 0, 0.55);
+      this.offspringRig.root.rotation.y = 0.14;
       if (crossProgress > 0 && crossProgress < 1) {
         // Offspring scales in right at the fertilization burst (progress >= 0.45)
         const reveal = Math.max(0.01, Math.min(1, (crossProgress - 0.42) / 0.45));
