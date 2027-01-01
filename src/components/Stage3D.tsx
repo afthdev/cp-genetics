@@ -2,8 +2,10 @@ import { useEffect, useRef, useState } from 'react';
 import { Dna, Eye, RefreshCw, Sparkles, Users } from 'lucide-react';
 import type { AnimalAppearance, HumanAppearance, SimulatedOffspring, SubjectMode } from '../types/genetics';
 import { GeneticsSceneController, type StageCameraMode } from '../scene/GeneticsSceneController';
+import { type Language, UI_TEXT } from '../i18n/ui';
 
 interface Stage3DProps {
+  lang: Language;
   mode: SubjectMode;
   speciesTitle: string;
   scientificName: string;
@@ -23,6 +25,7 @@ interface Stage3DProps {
 }
 
 export function Stage3D({
+  lang,
   mode,
   speciesTitle,
   scientificName,
@@ -44,8 +47,8 @@ export function Stage3D({
   const controllerRef = useRef<GeneticsSceneController | null>(null);
   const [cameraMode, setCameraMode] = useState<StageCameraMode>('trio');
   const [webglError, setWebglError] = useState(false);
+  const t = UI_TEXT[lang];
 
-  // Mount Three.js controller once
   useEffect(() => {
     const el = containerRef.current;
     if (!el) return;
@@ -64,17 +67,14 @@ export function Stage3D({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Theme updates
   useEffect(() => {
     controllerRef.current?.setTheme(darkMode);
   }, [darkMode]);
 
-  // Camera preset updates
   useEffect(() => {
     controllerRef.current?.setCameraMode(cameraMode);
   }, [cameraMode]);
 
-  // Specimen 3D sync whenever parent traits or selected offspring changes
   useEffect(() => {
     controllerRef.current?.updateSpecimens({
       mode,
@@ -87,7 +87,6 @@ export function Stage3D({
     });
   }, [mode, maleHuman, femaleHuman, maleAnimal, femaleAnimal, activeOffspring]);
 
-  // Trigger mating/recombination burst when crossSignal increments
   useEffect(() => {
     if (crossSignal > 0) {
       setCameraMode('trio');
@@ -97,12 +96,12 @@ export function Stage3D({
 
   const maleDesc =
     mode === 'human' && maleHuman
-      ? `${maleHuman.eyeLabel} · ${maleHuman.hairLabel} · ${maleHuman.bloodLabel}`
-      : maleAnimal?.label ?? '';
+      ? `${maleHuman.heightCm} cm · ${maleHuman.bloodLabel}`
+      : maleAnimal?.label.split(' · ')[0] ?? '';
   const femaleDesc =
     mode === 'human' && femaleHuman
-      ? `${femaleHuman.eyeLabel} · ${femaleHuman.hairLabel} · ${femaleHuman.bloodLabel}`
-      : femaleAnimal?.label ?? '';
+      ? `${femaleHuman.heightCm} cm · ${femaleHuman.bloodLabel}`
+      : femaleAnimal?.label.split(' · ')[0] ?? '';
 
   return (
     <section className="stage-panel" aria-label="Interactive 3D Genetics Stage">
@@ -117,14 +116,14 @@ export function Stage3D({
           </div>
         </div>
 
-        <div className="camera-pills" role="group" aria-label="3D Stage Camera View">
+        <div className="camera-pills" role="group" aria-label="3D View">
           <button
             type="button"
             className={`cam-pill ${cameraMode === 'parents' ? 'active' : ''}`}
             onClick={() => setCameraMode('parents')}
           >
             <Users size={14} aria-hidden="true" />
-            <span>Parents</span>
+            <span>{t.camParents}</span>
           </button>
           <button
             type="button"
@@ -132,7 +131,7 @@ export function Stage3D({
             onClick={() => setCameraMode('trio')}
           >
             <Dna size={14} aria-hidden="true" />
-            <span>Family Trio</span>
+            <span>{t.camTrio}</span>
           </button>
           <button
             type="button"
@@ -140,7 +139,7 @@ export function Stage3D({
             onClick={() => setCameraMode('offspring')}
           >
             <Eye size={14} aria-hidden="true" />
-            <span>Offspring</span>
+            <span>{t.camOffspring}</span>
           </button>
         </div>
       </div>
@@ -149,7 +148,7 @@ export function Stage3D({
         {webglError ? (
           <div className="webgl-fallback" role="status">
             <Dna size={32} aria-hidden="true" />
-            <p>3D WebGL preview is unavailable in this browser context. All genetic calculations remain live.</p>
+            <p>{t.webglUnavailable}</p>
           </div>
         ) : null}
       </div>
@@ -167,9 +166,7 @@ export function Stage3D({
           <div className="specimen-tag offspring">
             <span className="sex-dot offspring" aria-hidden="true" />
             <div className="specimen-tag-body">
-              <span className="specimen-role">
-                {activeOffspring.name} · {activeOffspring.karyotype}
-              </span>
+              <span className="specimen-role">{activeOffspring.name}</span>
               <span className="specimen-sub">
                 {activeOffspring.bloodType
                   ? `${activeOffspring.bloodType} · ${activeOffspring.predictedHeightCm ?? ''} cm`
@@ -190,11 +187,11 @@ export function Stage3D({
         <div className="stage-actions">
           <button type="button" className="btn-primary" onClick={onSimulateCross}>
             <Sparkles size={16} aria-hidden="true" />
-            <span>Simulate Genetic Cross</span>
+            <span>{t.simulateCross}</span>
           </button>
           <button type="button" className="btn-secondary" onClick={onRollOffspring}>
             <RefreshCw size={15} aria-hidden="true" />
-            <span>Roll New Offspring</span>
+            <span>{mode === 'human' ? t.tryAnotherChild : t.tryAnotherOffspring}</span>
           </button>
         </div>
       </div>

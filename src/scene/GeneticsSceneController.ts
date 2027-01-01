@@ -1,8 +1,18 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
+import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
+import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
+import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import type { AnimalAppearance, HumanAppearance, SubjectMode } from '../types/genetics';
 import { type AnimatedCharacterRig, buildAnimalCharacter, buildHumanCharacter } from './characterBuilders';
 import { type DnaBridgeRig, buildDnaBridge } from './dnaHelixBuilder';
+import {
+  createStudioBackdropTexture,
+  createStudioHdriEnvironment,
+  createStudioPbrTextures,
+  type StudioPbrTextureSet,
+} from './studioTextures';
 
 export type StageCameraMode = 'parents' | 'trio' | 'offspring';
 
@@ -16,18 +26,42 @@ export interface StageSpecimens {
   offspringAnimal?: AnimalAppearance;
 }
 
+/**
+ * GTAOPass subclass skipping translucent pedestals & DNA bridge so sculpted anatomical
+ * figures receive crisp real-time Ground-Truth Ambient Occlusion (matching Humanitor).
+ */
+class TranslucentAwareGTAOPass extends GTAOPass {
+  _overrideVisibility(): void {
+    const scene = this.scene;
+    const cache = (this as unknown as { _visibilityCache: Map<THREE.Object3D, boolean> })._visibilityCache;
+    scene.traverse((object) => {
+      cache.set(object, object.visible);
+      if (object instanceof THREE.Points || object instanceof THREE.Line || object.userData.skipAoPass) {
+        object.visible = false;
+        return;
+      }
+      if (object instanceof THREE.Mesh) {
+        const mat = Array.isArray(object.material) ? object.material[0] : object.material;
+        if (mat && mat.transparent && mat.opacity < 0.72) {
+          object.visible = false;
+        }
+      }
+    });
+  }
+}
+
 const CAMERA_PRESETS: Record<StageCameraMode, { pos: THREE.Vector3; target: THREE.Vector3 }> = {
   parents: {
-    pos: new THREE.Vector3(0, 1.9, 5.65),
-    target: new THREE.Vector3(0, 0.95, 0),
+    pos: new THREE.Vector3(0, 1.32, 4.75),
+    target: new THREE.Vector3(0, 0.88, -0.1),
   },
   trio: {
-    pos: new THREE.Vector3(0, 2.1, 6.45),
-    target: new THREE.Vector3(0, 0.92, 0.15),
+    pos: new THREE.Vector3(0, 1.48, 5.55),
+    target: new THREE.Vector3(0, 0.86, 0.1),
   },
   offspring: {
-    pos: new THREE.Vector3(0, 1.55, 3.35),
-    target: new THREE.Vector3(0, 0.78, 0.55),
+    pos: new THREE.Vector3(0, 1.15, 2.55),
+    target: new THREE.Vector3(0, 0.72, 0.45),
   },
 };
 
@@ -39,6 +73,13 @@ export class GeneticsSceneController {
   private readonly controls: OrbitControls;
   private readonly resizeObserver: ResizeObserver;
   private readonly clock = new THREE.Clock();
+
+  private composer: EffectComposer | null = null;
+  private gtaoPass: TranslucentAwareGTAOPass | null = null;
+
+  private envRenderTarget: THREE.WebGLRenderTarget;
+  private backdropTexture: THREE.CanvasTexture;
+  private readonly pbrTextures: StudioPbrTextureSet;
 
   private readonly dnaBridge: DnaBridgeRig;
   private readonly floorMesh: THREE.Mesh;
@@ -56,8 +97,9 @@ export class GeneticsSceneController {
 
   private crossAnimActive = false;
   private crossAnimElapsed = 0;
-  private readonly crossAnimDuration = 1.65;
+  private readonly crossAnimDuration = 1.6;
   private reducedMotion = false;
+  private currentMode: SubjectMode = 'human';
 
   private rafId = 0;
   private disposed = false;
@@ -67,85 +109,96 @@ export class GeneticsSceneController {
     this.reducedMotion =
       typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
-    this.scene = new THREE.Scene();
-
+    const theme: 'light' | 'dark' = darkMode ? 'dark' : 'light';
     const width = Math.max(container.clientWidth, 320);
     const height = Math.max(container.clientHeight, 260);
 
-    this.camera = new THREE.PerspectiveCamera(36, width / height, 0.1, 60);
-    this.camera.position.copy(CAMERA_PRESETS.trio.pos);
-
-    this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+    // 1. Physically Based Renderer (ACES Filmic + PCF Soft Shadows + sRGB)
+    this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     this.renderer.setSize(width, height);
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = 0.94;
+    this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.08;
     container.appendChild(this.renderer.domElement);
+
+    // 2. Scene + 32-bit Softbox Studio HDRI + Radial Backdrop
+    this.scene = new THREE.Scene();
+    this.backdropTexture = createStudioBackdropTexture(theme);
+    this.scene.background = this.backdropTexture;
+    this.envRenderTarget = createStudioHdriEnvironment(this.renderer, theme);
+    this.scene.environment = this.envRenderTarget.texture;
+    this.scene.environmentIntensity = darkMode ? 0.68 : 0.64;
+
+    // 3. Camera & Smooth Damped OrbitControls
+    this.camera = new THREE.PerspectiveCamera(34, width / height, 0.08, 40);
+    this.camera.position.copy(CAMERA_PRESETS.trio.pos);
 
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
     this.controls.enableDamping = true;
-    this.controls.dampingFactor = 0.06;
+    this.controls.dampingFactor = 0.065;
     this.controls.enablePan = false;
-    this.controls.minDistance = 2.1;
-    this.controls.maxDistance = 9.5;
+    this.controls.minDistance = 1.4;
+    this.controls.maxDistance = 8.0;
     this.controls.maxPolarAngle = Math.PI * 0.49;
-    this.controls.minPolarAngle = Math.PI * 0.14;
+    this.controls.minPolarAngle = Math.PI * 0.12;
     this.controls.target.copy(CAMERA_PRESETS.trio.target);
     this.controls.addEventListener('start', () => {
       this.isLerpingCamera = false;
     });
 
-    // Three-point Biolab Studio Lighting
-    this.hemiLight = new THREE.HemisphereLight(0xffffff, 0xcbd5e1, 1.05);
+    // 4. Humanitor 4-Point Sculpted Medical Studio Lighting Rig
+    this.hemiLight = new THREE.HemisphereLight('#FFFDF9', '#B9C7D8', 0.48);
     this.scene.add(this.hemiLight);
 
-    this.keyLight = new THREE.DirectionalLight(0xfffcf5, 1.55);
-    this.keyLight.position.set(3.5, 6.2, 4.4);
+    this.keyLight = new THREE.DirectionalLight('#FFF6EA', 1.32);
+    this.keyLight.position.set(2.8, 4.4, 3.6);
     this.keyLight.castShadow = true;
     this.keyLight.shadow.mapSize.set(1024, 1024);
-    this.keyLight.shadow.camera.near = 1;
-    this.keyLight.shadow.camera.far = 18;
-    this.keyLight.shadow.camera.left = -4.5;
-    this.keyLight.shadow.camera.right = 4.5;
-    this.keyLight.shadow.camera.top = 4.5;
-    this.keyLight.shadow.camera.bottom = -2.5;
+    this.keyLight.shadow.camera.near = 0.5;
+    this.keyLight.shadow.camera.far = 14;
+    this.keyLight.shadow.camera.left = -3.4;
+    this.keyLight.shadow.camera.right = 3.4;
+    this.keyLight.shadow.camera.top = 3.0;
+    this.keyLight.shadow.camera.bottom = -1.2;
     this.keyLight.shadow.bias = -0.0004;
+    this.keyLight.shadow.radius = 4;
     this.scene.add(this.keyLight);
 
-    const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.55);
-    rimLight.position.set(-4.2, 3.2, -3.5);
+    const fillLight = new THREE.DirectionalLight('#CFE3FC', 0.72);
+    fillLight.position.set(-3.2, 2.4, 2.2);
+    this.scene.add(fillLight);
+
+    const rimLight = new THREE.DirectionalLight('#FFE4C9', 0.92);
+    rimLight.position.set(0.3, 2.8, -3.4);
     this.scene.add(rimLight);
 
-    const warmFill = new THREE.DirectionalLight(0xf9a8d4, 0.35);
-    warmFill.position.set(4.0, 2.2, -2.5);
-    this.scene.add(warmFill);
+    const bounceLight = new THREE.DirectionalLight('#F2D5C4', 0.28);
+    bounceLight.position.set(0, -1.6, 1.8);
+    this.scene.add(bounceLight);
 
-    // Subtle matte studio shadow floor
+    // 5. Soft contact shadow floor
     this.floorMesh = new THREE.Mesh(
-      new THREE.CircleGeometry(7.5, 64),
-      new THREE.ShadowMaterial({ opacity: 0.16 })
+      new THREE.CircleGeometry(6.5, 64),
+      new THREE.ShadowMaterial({ opacity: darkMode ? 0.34 : 0.16 })
     );
     this.floorMesh.rotation.x = -Math.PI / 2;
     this.floorMesh.position.y = 0;
     this.floorMesh.receiveShadow = true;
+    this.floorMesh.userData.skipAoPass = true;
     this.scene.add(this.floorMesh);
 
-    // Subtle circular grid ring on floor
-    const studioRing = new THREE.Mesh(
-      new THREE.RingGeometry(2.35, 2.38, 72),
-      new THREE.MeshBasicMaterial({ color: 0x94a3b8, transparent: true, opacity: 0.22, side: THREE.DoubleSide })
-    );
-    studioRing.rotation.x = -Math.PI / 2;
-    studioRing.position.y = 0.003;
-    this.scene.add(studioRing);
+    // 6. Shared Procedural PBR Micro-Textures (Skin pores, Fur strands, Studio knit)
+    this.pbrTextures = createStudioPbrTextures();
 
-    // 3D DNA Double Helix Bridge
+    // 7. Sleek DNA Helix Bridge
     this.dnaBridge = buildDnaBridge();
     this.scene.add(this.dnaBridge.group);
 
-    this.setTheme(darkMode);
+    // 8. Real-time GTAO Ambient Occlusion Post-Processing (matching Humanitor)
+    this.initPostProcessing(width, height);
 
     this.resizeObserver = new ResizeObserver(() => this.handleResize());
     this.resizeObserver.observe(container);
@@ -153,21 +206,79 @@ export class GeneticsSceneController {
     this.animate();
   }
 
+  private initPostProcessing(width: number, height: number): void {
+    try {
+      if (!this.renderer.capabilities.isWebGL2) return;
+      const rt = new THREE.WebGLRenderTarget(width, height, {
+        type: THREE.HalfFloatType,
+        samples: 4,
+      });
+      const composer = new EffectComposer(this.renderer, rt);
+      composer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      composer.setSize(width, height);
+
+      composer.addPass(new RenderPass(this.scene, this.camera));
+
+      const gtaoPass = new TranslucentAwareGTAOPass(this.scene, this.camera, width, height);
+      gtaoPass.output = GTAOPass.OUTPUT.Default;
+      gtaoPass.blendIntensity = 0.52;
+      gtaoPass.updateGtaoMaterial({
+        radius: 0.11,
+        distanceExponent: 1.8,
+        thickness: 0.45,
+        scale: 1.12,
+        samples: 10,
+        distanceFallOff: 0.85,
+      });
+      gtaoPass.updatePdMaterial({
+        lumaPhi: 10,
+        depthPhi: 2,
+        normalPhi: 3,
+        radius: 3.2,
+        radiusExponent: 1.5,
+        rings: 2,
+        samples: 10,
+      });
+      composer.addPass(gtaoPass);
+      composer.addPass(new OutputPass());
+
+      this.composer = composer;
+      this.gtaoPass = gtaoPass;
+    } catch {
+      this.composer = null;
+      this.gtaoPass = null;
+    }
+  }
+
   public setTheme(darkMode: boolean): void {
-    this.hemiLight.intensity = darkMode ? 0.88 : 1.15;
-    this.keyLight.intensity = darkMode ? 1.65 : 1.48;
-    (this.floorMesh.material as THREE.ShadowMaterial).opacity = darkMode ? 0.34 : 0.15;
+    const theme: 'light' | 'dark' = darkMode ? 'dark' : 'light';
+    const nextBackdrop = createStudioBackdropTexture(theme);
+    this.scene.background = nextBackdrop;
+    this.backdropTexture.dispose();
+    this.backdropTexture = nextBackdrop;
+
+    const nextEnv = createStudioHdriEnvironment(this.renderer, theme);
+    this.scene.environment = nextEnv.texture;
+    this.scene.environmentIntensity = darkMode ? 0.68 : 0.64;
+    this.envRenderTarget.dispose();
+    this.envRenderTarget = nextEnv;
+
+    this.hemiLight.intensity = darkMode ? 0.44 : 0.48;
+    this.keyLight.intensity = darkMode ? 1.44 : 1.32;
+    (this.floorMesh.material as THREE.ShadowMaterial).opacity = darkMode ? 0.34 : 0.16;
   }
 
   public setCameraMode(mode: StageCameraMode): void {
     this.cameraMode = mode;
     const preset = CAMERA_PRESETS[mode];
-    this.desiredCamPos.copy(preset.pos);
-    this.desiredCamTarget.copy(preset.target);
+    const yAdj = this.currentMode === 'animal' ? -0.24 : 0;
+    const zAdj = this.currentMode === 'animal' && mode === 'trio' ? -0.55 : 0;
+    this.desiredCamPos.set(preset.pos.x, preset.pos.y + yAdj, preset.pos.z + zAdj);
+    this.desiredCamTarget.set(preset.target.x, preset.target.y + yAdj * 0.9, preset.target.z);
     this.isLerpingCamera = !this.reducedMotion;
     if (this.reducedMotion) {
-      this.camera.position.copy(preset.pos);
-      this.controls.target.copy(preset.target);
+      this.camera.position.copy(this.desiredCamPos);
+      this.controls.target.copy(this.desiredCamTarget);
     }
     this.applyStagePositions(0);
   }
@@ -183,36 +294,41 @@ export class GeneticsSceneController {
   }
 
   public updateSpecimens(specimens: StageSpecimens): void {
+    const modeChanged = this.currentMode !== specimens.mode;
+    this.currentMode = specimens.mode;
     this.clearRigs();
 
     if (specimens.mode === 'human') {
       if (specimens.maleHuman) {
-        this.maleRig = buildHumanCharacter(specimens.maleHuman, false);
+        this.maleRig = buildHumanCharacter(specimens.maleHuman, this.pbrTextures, false);
         this.scene.add(this.maleRig.root);
       }
       if (specimens.femaleHuman) {
-        this.femaleRig = buildHumanCharacter(specimens.femaleHuman, false);
+        this.femaleRig = buildHumanCharacter(specimens.femaleHuman, this.pbrTextures, false);
         this.scene.add(this.femaleRig.root);
       }
       if (specimens.offspringHuman) {
-        this.offspringRig = buildHumanCharacter(specimens.offspringHuman, true);
+        this.offspringRig = buildHumanCharacter(specimens.offspringHuman, this.pbrTextures, true);
         this.scene.add(this.offspringRig.root);
       }
     } else {
       if (specimens.maleAnimal) {
-        this.maleRig = buildAnimalCharacter(specimens.maleAnimal, false);
+        this.maleRig = buildAnimalCharacter(specimens.maleAnimal, this.pbrTextures, false);
         this.scene.add(this.maleRig.root);
       }
       if (specimens.femaleAnimal) {
-        this.femaleRig = buildAnimalCharacter(specimens.femaleAnimal, false);
+        this.femaleRig = buildAnimalCharacter(specimens.femaleAnimal, this.pbrTextures, false);
         this.scene.add(this.femaleRig.root);
       }
       if (specimens.offspringAnimal) {
-        this.offspringRig = buildAnimalCharacter(specimens.offspringAnimal, true);
+        this.offspringRig = buildAnimalCharacter(specimens.offspringAnimal, this.pbrTextures, true);
         this.scene.add(this.offspringRig.root);
       }
     }
 
+    if (modeChanged) {
+      this.setCameraMode(this.cameraMode);
+    }
     this.applyStagePositions(this.crossAnimActive ? this.crossAnimElapsed / this.crossAnimDuration : 0);
   }
 
@@ -220,29 +336,26 @@ export class GeneticsSceneController {
     const showParents = this.cameraMode !== 'offspring';
     const showOffspring = this.cameraMode !== 'parents';
 
-    // Pull parents gently inward during the genetic cross peak
-    const inward = crossProgress > 0 ? Math.sin(crossProgress * Math.PI) * 0.34 : 0;
-    const parentX = (this.cameraMode === 'trio' ? 1.44 : 1.2) - inward;
-    const parentZ = this.cameraMode === 'trio' ? -0.35 : 0.0;
+    const inward = crossProgress > 0 ? Math.sin(crossProgress * Math.PI) * 0.28 : 0;
+    const isAnimal = this.currentMode === 'animal';
+    const parentX = (this.cameraMode === 'trio' ? 1.18 : 0.94) - inward;
+    const parentZ = this.cameraMode === 'trio' ? -0.3 : 0.0;
 
     if (this.maleRig) {
       this.maleRig.root.visible = showParents;
       this.maleRig.root.position.set(-parentX, 0, parentZ);
-      this.maleRig.root.rotation.y = this.cameraMode === 'trio' ? 0.34 : 0.42;
+      this.maleRig.root.rotation.y = isAnimal ? 0.52 : 0.22;
     }
-
     if (this.femaleRig) {
       this.femaleRig.root.visible = showParents;
       this.femaleRig.root.position.set(parentX, 0, parentZ);
-      this.femaleRig.root.rotation.y = this.cameraMode === 'trio' ? -0.34 : -0.42;
+      this.femaleRig.root.rotation.y = isAnimal ? -0.52 : -0.22;
     }
-
     if (this.offspringRig) {
       this.offspringRig.root.visible = showOffspring;
-      this.offspringRig.root.position.set(0, 0, 0.55);
-      this.offspringRig.root.rotation.y = 0.14;
+      this.offspringRig.root.position.set(0, 0, 0.45);
+      this.offspringRig.root.rotation.y = isAnimal ? 0.26 : 0.04;
       if (crossProgress > 0 && crossProgress < 1) {
-        // Offspring scales in right at the fertilization burst (progress >= 0.45)
         const reveal = Math.max(0.01, Math.min(1, (crossProgress - 0.42) / 0.45));
         const overshoot = reveal < 1 ? 1 - Math.pow(1 - reveal, 3) * 0.95 : 1;
         this.offspringRig.root.scale.setScalar(overshoot);
@@ -252,6 +365,7 @@ export class GeneticsSceneController {
     }
 
     this.dnaBridge.group.visible = showParents;
+    this.dnaBridge.group.position.y = isAnimal ? -0.32 : 0;
   }
 
   private clearRigs(): void {
@@ -279,6 +393,8 @@ export class GeneticsSceneController {
     this.camera.aspect = width / height;
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(width, height);
+    this.composer?.setSize(width, height);
+    this.gtaoPass?.setSize(width, height);
   }
 
   private animate = (): void => {
@@ -318,7 +434,11 @@ export class GeneticsSceneController {
     }
 
     this.controls.update();
-    this.renderer.render(this.scene, this.camera);
+    if (this.composer) {
+      this.composer.render();
+    } else {
+      this.renderer.render(this.scene, this.camera);
+    }
   };
 
   public dispose(): void {
@@ -326,6 +446,10 @@ export class GeneticsSceneController {
     window.cancelAnimationFrame(this.rafId);
     this.resizeObserver.disconnect();
     this.clearRigs();
+    this.composer?.dispose();
+    this.envRenderTarget.dispose();
+    this.backdropTexture.dispose();
+    this.pbrTextures.dispose();
     this.controls.dispose();
     this.renderer.dispose();
     if (this.renderer.domElement.parentNode === this.container) {

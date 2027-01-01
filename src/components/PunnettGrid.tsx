@@ -1,23 +1,15 @@
 import type { PunnettMatrix } from '../types/genetics';
+import { type Language, UI_TEXT } from '../i18n/ui';
 
 interface PunnettGridProps {
   matrix: PunnettMatrix;
+  lang: Language;
   compact?: boolean;
 }
 
-const PATTERN_LABELS: Record<PunnettMatrix['pattern'], string> = {
-  'autosomal-dominant': 'Autosomal Dominant',
-  'autosomal-recessive': 'Autosomal Recessive',
-  'x-linked-recessive': 'X-Linked Recessive',
-  'x-linked-codominant': 'X-Linked Mosaic',
-  codominant: 'Codominant',
-  'incomplete-dominant': 'Incomplete Dominance',
-  polygenic: 'Polygenic Additive',
-  epistatic: 'Epistatic Multi-Locus',
-};
-
-export function PunnettGrid({ matrix, compact = false }: PunnettGridProps) {
+export function PunnettGrid({ matrix, lang, compact = false }: PunnettGridProps) {
   const isDihybrid = matrix.maternalGametes.length > 2;
+  const t = UI_TEXT[lang];
 
   return (
     <div className={`punnett-card ${compact ? 'compact' : ''}`}>
@@ -30,7 +22,7 @@ export function PunnettGrid({ matrix, compact = false }: PunnettGridProps) {
             <span>{matrix.chromosome}</span>
           </p>
         </div>
-        <span className="pattern-badge">{PATTERN_LABELS[matrix.pattern]}</span>
+        <span className="pattern-badge">{t.patternLabels[matrix.pattern]}</span>
       </div>
 
       <div className="punnett-scroll">

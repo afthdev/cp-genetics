@@ -2,30 +2,36 @@ import { describe, expect, it } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { App } from './App';
 
-describe('Cross Piece Genetics App UI', () => {
-  it('renders Human mode by default and switches smoothly to Animal species, Symptoms, and Punnett tabs', () => {
+describe('Cross Piece Genetics App UI (EN + Bahasa Indonesia + Simple/Lab)', () => {
+  it('renders Simple mode by default, switches to Bahasa Indonesia (ID), and navigates Animal & DNA Lab tabs', () => {
     render(<App />);
 
     expect(screen.getByText('Cross Piece Genetics')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Simulate Genetic Cross/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Simulate Cross/i })).toBeInTheDocument();
 
-    // Switch to Symptoms tab in Human mode
-    fireEvent.click(screen.getByRole('tab', { name: /Symptoms/i }));
-    expect(screen.getByRole('heading', { name: /Sickle Cell Disease/i })).toBeInTheDocument();
+    // Switch to Bahasa Indonesia (ID)
+    fireEvent.click(screen.getByRole('button', { name: /^ID$/i }));
+    expect(screen.getByRole('button', { name: /Simulasikan Persilangan/i })).toBeInTheDocument();
+    expect(screen.getByText(/Hasil Kemungkinan Anak/i)).toBeInTheDocument();
 
-    // Switch to Punnett Lab tab
-    fireEvent.click(screen.getByRole('tab', { name: /Punnett/i }));
-    expect(screen.getByText(/Select Locus/i)).toBeInTheDocument();
+    // Open Traits & Health tab in Bahasa Indonesia
+    fireEvent.click(screen.getByRole('tab', { name: /Detail & Gejala/i }));
+    expect(screen.getByRole('heading', { name: /Anemia Sel Sabit/i })).toBeInTheDocument();
 
-    // Switch to Animal mode -> Dog
-    fireEvent.click(screen.getByRole('button', { name: /^Animal$/i }));
-    fireEvent.click(screen.getByRole('button', { name: /^Dog$/i }));
+    // Open Lab DNA (Punnett) tab
+    fireEvent.click(screen.getByRole('tab', { name: /Lab DNA/i }));
+    expect(screen.getByText(/Pilih Gen/i)).toBeInTheDocument();
+
+    // Switch to Animal (Hewan) -> Dog (Anjing)
+    fireEvent.click(screen.getByRole('button', { name: /^Hewan$/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^Anjing$/i }));
     expect(screen.getByText(/Canis lupus familiaris/i)).toBeInTheDocument();
 
-    // Open & close Biology modal
-    fireEvent.click(screen.getByRole('button', { name: /Biology/i }));
+    // Open & close Guide modal in Bahasa Indonesia
+    fireEvent.click(screen.getByRole('button', { name: /Panduan/i }));
     expect(screen.getByRole('dialog')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: /Close biology guide/i }));
+    expect(screen.getByText(/Cara Kerja Cross Piece Genetics/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Tutup panduan/i }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 });
