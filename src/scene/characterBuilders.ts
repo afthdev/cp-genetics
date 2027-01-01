@@ -13,6 +13,7 @@ import {
 } from './geometryUtils';
 import {
   createHumanSkinAlbedo,
+  createRealisticAnimalEyeTexture,
   createRealisticIrisTexture,
   type StudioPbrTextureSet,
 } from './studioTextures';
@@ -58,7 +59,7 @@ function disposeObject3D(root: THREE.Object3D, sharedTextures?: StudioPbrTexture
  * Architectural Studio Measurement Pedestal matching Humanitor's clean calibration discs
  * (thin translucent disc + crisp concentric rings + 36 fine tick marks).
  */
-function buildStudioPedestal(sex: Sex, isOffspring: boolean, radius = 0.44): THREE.Group {
+export function buildStudioPedestal(sex: Sex, isOffspring: boolean, radius = 0.44): THREE.Group {
   const g = new THREE.Group();
   g.userData.skipAoPass = true;
 
@@ -118,16 +119,16 @@ function buildStudioPedestal(sex: Sex, isOffspring: boolean, radius = 0.44): THR
  * Realistic anatomical eyeball with fibrous radial iris map, glossy cornea clearcoat,
  * and dark pupil facing cleanly along +Z.
  */
-function createRealisticEyeball(irisHex: string, radius: number): THREE.Group {
+export function createRealisticEyeball(irisHex: string, radius: number): THREE.Group {
   const eye = new THREE.Group();
 
   const sclera = new THREE.Mesh(
     new THREE.SphereGeometry(radius, 20, 16),
     new THREE.MeshPhysicalMaterial({
-      color: 0xf7f5f0,
-      roughness: 0.12,
-      clearcoat: 1.0,
-      clearcoatRoughness: 0.06,
+      color: 0xe6dfd6,
+      roughness: 0.16,
+      clearcoat: 0.85,
+      clearcoatRoughness: 0.08,
     })
   );
   eye.add(sclera);
@@ -161,6 +162,49 @@ function createRealisticEyeball(irisHex: string, radius: number): THREE.Group {
   cornea.rotation.x = Math.PI / 2;
   cornea.position.z = radius * 0.56;
   eye.add(cornea);
+
+  return eye;
+}
+
+/**
+ * Anatomically realistic mammalian eye with dark orbital eyelid socket rim,
+ * pigmented iris covering the visible aperture (no cartoonish white sclera ring),
+ * and high-gloss wet corneal reflection.
+ */
+function createRealisticAnimalEye(irisHex: string, radius: number, felineSlit = false): THREE.Group {
+  const eye = new THREE.Group();
+
+  // Dark anatomical eyelid rim framing the orbit cleanly
+  const rim = new THREE.Mesh(
+    new THREE.TorusGeometry(radius * 0.94, radius * 0.22, 10, 22),
+    new THREE.MeshStandardMaterial({ color: 0x161414, roughness: 0.52 })
+  );
+  rim.position.z = radius * 0.24;
+  eye.add(rim);
+
+  const eyeTex = createRealisticAnimalEyeTexture(irisHex, felineSlit);
+  const globe = new THREE.Mesh(
+    new THREE.SphereGeometry(radius * 0.92, 20, 16),
+    new THREE.MeshPhysicalMaterial({
+      color: 0x141416,
+      roughness: 0.14,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.04,
+    })
+  );
+  eye.add(globe);
+
+  const iris = new THREE.Mesh(
+    new THREE.CircleGeometry(radius * 0.86, 24),
+    new THREE.MeshPhysicalMaterial({
+      map: eyeTex,
+      roughness: 0.12,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.03,
+    })
+  );
+  iris.position.z = radius * 0.78;
+  eye.add(iris);
 
   return eye;
 }
@@ -890,12 +934,12 @@ function createAnimalFurMaterials(
   const coatMat = new THREE.MeshPhysicalMaterial({
     map: coatTex,
     normalMap: textures.furNormal,
-    normalScale: new THREE.Vector2(0.18, 0.18),
+    normalScale: new THREE.Vector2(0.24, 0.24),
     roughnessMap: textures.furRoughness,
-    roughness: baseRough,
-    metalness: 0.02,
-    sheen: appearance.coatLength === 'long' ? 0.24 : 0.14,
-    sheenRoughness: 0.72,
+    roughness: Math.min(0.92, baseRough + 0.08),
+    metalness: 0.0,
+    sheen: appearance.coatLength === 'long' ? 0.32 : 0.22,
+    sheenRoughness: 0.76,
     sheenColor: sheenTint,
   });
 
@@ -906,13 +950,13 @@ function createAnimalFurMaterials(
   const pointMat = new THREE.MeshPhysicalMaterial({
     color: pointColor,
     normalMap: textures.furNormal,
-    normalScale: new THREE.Vector2(0.16, 0.16),
+    normalScale: new THREE.Vector2(0.22, 0.22),
     roughnessMap: textures.furRoughness,
-    roughness: baseRough,
-    metalness: 0.02,
-    sheen: 0.14,
-    sheenRoughness: 0.72,
-    sheenColor: new THREE.Color(pointColor).lerp(new THREE.Color('#ffffff'), 0.2),
+    roughness: Math.min(0.92, baseRough + 0.08),
+    metalness: 0.0,
+    sheen: 0.22,
+    sheenRoughness: 0.76,
+    sheenColor: new THREE.Color(pointColor).lerp(new THREE.Color('#ffffff'), 0.22),
   });
 
   return { coatMat, pointMat };
@@ -938,9 +982,9 @@ function buildCat3D(
   const isPointed = appearance.pattern === 'colorpoint';
   const extremMat = isPointed ? pointMat : coatMat;
   const isLong = appearance.coatLength === 'long';
-  const noseMat = new THREE.MeshPhysicalMaterial({ color: 0xd98992, roughness: 0.3, clearcoat: 0.35 });
-  const innerEarMat = new THREE.MeshStandardMaterial({ color: 0xe3b1b5, roughness: 0.7 });
-  const whiskerMat = new THREE.MeshBasicMaterial({ color: 0xe2e8f0, transparent: true, opacity: 0.55 });
+  const noseMat = new THREE.MeshPhysicalMaterial({ color: 0xb06c72, roughness: 0.44, clearcoat: 0.28 });
+  const innerEarMat = new THREE.MeshStandardMaterial({ color: 0xc99a9e, roughness: 0.78 });
+  const whiskerMat = new THREE.MeshBasicMaterial({ color: 0xd6d3cc, transparent: true, opacity: 0.36 });
 
   const bodyPivot = new THREE.Group();
   animalRoot.add(bodyPivot);
@@ -1092,15 +1136,15 @@ function buildCat3D(
   nose.position.set(0, -0.018, 0.176);
   headGroup.add(nose);
 
-  // Expressive Fibrous Eyes (supports odd-eyed heterochromia!)
-  const leftEye = createRealisticEyeball(appearance.eyeHex, 0.026);
-  leftEye.position.set(-0.048, 0.02, 0.102);
-  leftEye.rotation.y = -0.18;
+  // Realistic Deep-Set Feline Eyes with Vertical Slit Pupil (supports heterochromia)
+  const leftEye = createRealisticAnimalEye(appearance.eyeHex, 0.021, true);
+  leftEye.position.set(-0.044, 0.02, 0.098);
+  leftEye.rotation.y = -0.22;
   headGroup.add(leftEye);
 
-  const rightEye = createRealisticEyeball(appearance.secondEyeHex ?? appearance.eyeHex, 0.026);
-  rightEye.position.set(0.048, 0.02, 0.102);
-  rightEye.rotation.y = 0.18;
+  const rightEye = createRealisticAnimalEye(appearance.secondEyeHex ?? appearance.eyeHex, 0.021, true);
+  rightEye.position.set(0.044, 0.02, 0.098);
+  rightEye.rotation.y = 0.22;
   headGroup.add(rightEye);
 
   // Ears (Sculpted concave upright vs forward-folded Scottish Fold!)
@@ -1331,15 +1375,15 @@ function buildDog3D(
   nose.position.set(0, -0.018, 0.285);
   headGroup.add(nose);
 
-  // Fibrous Iris Eyes (supports Merle heterochromia!)
-  const leftEye = createRealisticEyeball(appearance.eyeHex, 0.024);
-  leftEye.position.set(-0.056, 0.026, 0.096);
-  leftEye.rotation.y = -0.26;
+  // Realistic Deep-Set Canine Eyes (supports Merle heterochromia)
+  const leftEye = createRealisticAnimalEye(appearance.eyeHex, 0.019, false);
+  leftEye.position.set(-0.052, 0.026, 0.094);
+  leftEye.rotation.y = -0.28;
   headGroup.add(leftEye);
 
-  const rightEye = createRealisticEyeball(appearance.secondEyeHex ?? appearance.eyeHex, 0.024);
-  rightEye.position.set(0.056, 0.026, 0.096);
-  rightEye.rotation.y = 0.26;
+  const rightEye = createRealisticAnimalEye(appearance.secondEyeHex ?? appearance.eyeHex, 0.019, false);
+  rightEye.position.set(0.052, 0.026, 0.094);
+  rightEye.rotation.y = 0.28;
   headGroup.add(rightEye);
 
   // Upright Prick vs Soft Drop Ears
@@ -1536,11 +1580,11 @@ function buildRabbit3D(
   nose.position.set(0, -0.015, 0.198);
   headGroup.add(nose);
 
-  // Lateral Expressive Rabbit Eyes
+  // Lateral Realistic Lagomorph Eyes
   for (const side of [-1, 1]) {
-    const eye = createRealisticEyeball(appearance.eyeHex, 0.026);
-    eye.position.set(side * 0.082, 0.024, 0.088);
-    eye.rotation.y = side * 0.62;
+    const eye = createRealisticAnimalEye(appearance.eyeHex, 0.020, false);
+    eye.position.set(side * 0.078, 0.024, 0.086);
+    eye.rotation.y = side * 0.64;
     headGroup.add(eye);
   }
 
@@ -1807,11 +1851,11 @@ function buildHorse3D(
   eqHead.castShadow = true;
   headPivot.add(eqHead);
 
-  // Expressive lateral Equine Eyes & Sculpted Ears
+  // Realistic Lateral Equine Eyes & Sculpted Ears
   for (const side of [-1, 1]) {
-    const eye = createRealisticEyeball(appearance.eyeHex, 0.022);
-    eye.position.set(side * 0.078, 0.046, 0.065);
-    eye.rotation.y = side * 0.85;
+    const eye = createRealisticAnimalEye(appearance.eyeHex, 0.018, false);
+    eye.position.set(side * 0.075, 0.044, 0.064);
+    eye.rotation.y = side * 0.86;
     headPivot.add(eye);
 
     const ear = new THREE.Mesh(

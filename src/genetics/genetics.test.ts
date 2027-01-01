@@ -106,6 +106,60 @@ describe('Human genetics & reproductive biology accuracy', () => {
     expect(sampled.humanAppearance).toBeDefined();
     expect(['46, XY', '46, XX']).toContain(sampled.karyotype);
   });
+
+  it('models Myopia (Miopia) polygenic risk accurately across None, Mild, and High parental states', () => {
+    const baseF = createHumanFromPreset('nusantara', 'male');
+    const baseM = createHumanFromPreset('nordic', 'female');
+
+    // Neither parent myopic -> 12% baseline, severity 'none'
+    const sim0 = simulateHumanCross({ ...baseF, myopia: 'none' }, { ...baseM, myopia: 'none' });
+    const m0 = sim0.conditions.find((c) => c.id === 'cond-myopia')!;
+    expect(m0.affectedProbability).toBeCloseTo(0.12);
+    expect(m0.severity).toBe('none');
+
+    // One parent mild myopic -> 35%
+    const sim1 = simulateHumanCross({ ...baseF, myopia: 'mild' }, { ...baseM, myopia: 'none' });
+    const m1 = sim1.conditions.find((c) => c.id === 'cond-myopia')!;
+    expect(m1.affectedProbability).toBeCloseTo(0.35);
+    expect(m1.severity).toBe('mild');
+
+    // Both parents high myopia -> 78% + triggers alert
+    const sim2 = simulateHumanCross({ ...baseF, myopia: 'high' }, { ...baseM, myopia: 'high' });
+    const m2 = sim2.conditions.find((c) => c.id === 'cond-myopia')!;
+    expect(m2.affectedProbability).toBeCloseTo(0.78);
+    expect(m2.severity).toBe('high');
+    expect(sim2.alerts.find((a) => a.id === 'alert-cond-myopia')).toBeDefined();
+  });
+
+  it('computes expanded health options: LDLR (AD), GJB2 Hearing Loss (AR), BRCA1/2 (AD), Asthma, T2D & X-linked AR Baldness', () => {
+    const father = {
+      ...createHumanFromPreset('nusantara', 'male'),
+      asthma: 'affected' as const,
+      type2Diabetes: 'affected' as const,
+      fhCholesterol: ['L', 'l'] as [string, string],
+      hearingLoss: ['G', 'g'] as [string, string],
+      brcaRisk: ['B', 'b'] as [string, string],
+      baldness: ['A', 'Y'] as [string, string],
+    };
+    const mother = {
+      ...createHumanFromPreset('nordic', 'female'),
+      asthma: 'affected' as const,
+      type2Diabetes: 'none' as const,
+      fhCholesterol: ['l', 'l'] as [string, string],
+      hearingLoss: ['G', 'g'] as [string, string],
+      brcaRisk: ['b', 'b'] as [string, string],
+      baldness: ['A', 'a'] as [string, string],
+    };
+    const sim = simulateHumanCross(father, mother);
+
+    expect(sim.conditions.find((c) => c.id === 'cond-asthma')?.affectedProbability).toBeCloseTo(0.55);
+    expect(sim.conditions.find((c) => c.id === 'cond-t2d')?.affectedProbability).toBeCloseTo(0.4);
+    expect(sim.conditions.find((c) => c.id === 'cond-fh')?.affectedProbability).toBeCloseTo(0.5);
+    expect(sim.conditions.find((c) => c.id === 'cond-hearing-loss')?.affectedProbability).toBeCloseTo(0.25);
+    expect(sim.conditions.find((c) => c.id === 'cond-hearing-loss')?.carrierProbability).toBeCloseTo(0.5);
+    expect(sim.conditions.find((c) => c.id === 'cond-brca')?.affectedProbability).toBeCloseTo(0.5);
+    expect(sim.conditions.find((c) => c.id === 'cond-baldness')?.maleRisk?.affected).toBeCloseTo(0.5);
+  });
 });
 
 describe('Animal genetics & veterinary clinical alert accuracy', () => {

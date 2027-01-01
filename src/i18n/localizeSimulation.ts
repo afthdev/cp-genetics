@@ -92,6 +92,103 @@ const CONDITION_ID_TRANSLATIONS: Record<
   string,
   { name: string; symptoms: string[]; mechanism: string; guidance: string }
 > = {
+  'cond-myopia': {
+    name: 'Miopia (Rabun Jauh / Mata Minus)',
+    symptoms: [
+      'Penglihatan jarak jauh buram (papan tulis, rambu jalan), sering menyipitkan mata, dan mata cepat lelah atau sakit kepala',
+      'Pemanjangan sumbu bola mata yang biasanya bertambah cepat di usia sekolah 6–16 tahun',
+      'Miopia Tinggi (≤ −6,00 D) meningkatkan risiko dewasa berupa ablasi retina, makulopati miopia, glaukoma, dan katarak dini',
+      'Sangat bisa ditekan dengan kebiasaan: aktivitas luar ruangan ≥2 jam/hari di cahaya alami secara signifikan menurunkan risiko munculnya minus',
+    ],
+    mechanism:
+      'Pewarisan multi-gen (PAX6, GJD2, ZNF644) mengatur pertumbuhan panjang sumbu bola mata dan berinteraksi erat dengan paparan cahaya alami serta aktivitas jarak dekat/layar.',
+    guidance:
+      'Periksakan mata anak ke dokter mata sejak usia 3–5 tahun (lebih awal bila orang tua Miopia Tinggi), biasakan bermain di luar ruangan ≥2 jam/hari, terapkan aturan layar 20-20-20, dan konsultasikan terapi kontrol miopia (atropin dosis rendah, ortokeratologi, atau lensa khusus).',
+  },
+  'cond-asthma': {
+    name: 'Asma & Alergi Atopik',
+    symptoms: [
+      'Napas berbunyi mengi (wheezing), dada terasa sesak, batuk malam hari, atau sesak napas berulang',
+      'Sering muncul bersamaan dengan rinitis alergi (bersin pagi/debu) atau eksim kulit anak',
+      'Dipicu debu tungau, infeksi flu/virus, asap rokok, bulu hewan, atau udara dingin',
+    ],
+    mechanism:
+      'Variasi multi-gen saluran napas (ORMDL3/GSDMB) dan respon imun alergi (IL4R) meningkatkan kepekaan bronkus dan antibodi IgE.',
+    guidance:
+      'Jaga rumah bebas asap rokok, kendalikan debu tungau/jamur, dan periksakan ke dokter anak bila batuk/mengi berulang muncul.',
+  },
+  'cond-t2d': {
+    name: 'Risiko Diabetes Tipe 2',
+    symptoms: [
+      'Resistensi insulin dan peningkatan kadar gula darah puasa / HbA1c bertahap di usia dewasa',
+      'Sering tanpa gejala di awal; tanda lanjut meliputi mudah haus, sering buang air kecil, cepat lelah, dan luka lambat sembuh',
+      'Pola hidup aktif, makanan tinggi serat, dan berat badan ideal dapat menurunkan risiko genetik hingga lebih dari 50%',
+    ],
+    mechanism:
+      'Varian genetik (terutama TCF7L2) menurunkan cadangan sekresi insulin sel beta pankreas dan meningkatkan kecenderungan resistensi insulin.',
+    guidance:
+      'Bangun kebiasaan olahraga rutin sejak dini, batasi minuman manis, dan lakukan cek gula darah puasa / HbA1c berkala saat dewasa.',
+  },
+  'cond-migraine': {
+    name: 'Migrain Genetik (Familial)',
+    symptoms: [
+      'Sakit kepala berdenyut sebelah (4–72 jam) yang sering mulai muncul sejak usia remaja',
+      'Sensitif terhadap cahaya terang (fotofobia), suara bising, dan disertai mual',
+      'Sekitar 25–30% penderita melihat kilatan cahaya/garis zig-zag (aura visual) sebelum nyeri muncul',
+    ],
+    mechanism:
+      'Kepekaan jalur saraf trigeminovaskular dan kanal ion otak yang diturunkan membuat ambang pemicu serangan migrain lebih rendah.',
+    guidance:
+      'Jaga pola tidur teratur, hidrasi cukup, catat pemicu pribadi, dan konsultasikan terapi pereda maupun pencegahan migrain modern.',
+  },
+  'cond-fh': {
+    name: 'Hiperkolesterolemia Familial (Kolesterol Genetik LDLR)',
+    symptoms: [
+      'Kadar kolesterol jahat (LDL) sangat tinggi sejak lahir (>190 mg/dL pada heterozigot meski tubuh kurus & pola makan sehat)',
+      'Dapat muncul benjolan lemak (xantoma) di tendon tumit/buku jari atau cincin putih di kornea mata usia muda',
+      'Jika tidak ditangani meningkatkan risiko penyempitan pembuluh jantung dini; homozigot LL menyebabkan LDL ekstrem (>500 mg/dL) sejak anak-anak',
+    ],
+    mechanism:
+      'Mutasi dominan gen reseptor LDL (LDLR) menghambat pembersihan kolesterol LDL dari aliran darah oleh hati.',
+    guidance:
+      'Cek profil lipid darah sejak usia anak (2–8 tahun bila orang tua mengidap) dan terapi penurun kolesterol dini untuk melindungi jantung jangka panjang.',
+  },
+  'cond-hearing-loss': {
+    name: 'Gangguan Pendengaran Bawaan (Connexin 26 / GJB2)',
+    symptoms: [
+      'Penurunan pendengaran sensorineural kedua telinga (ringan hingga berat) sejak lahir atau masa bayi',
+      'Bersifat nonsindromik — kecerdasan, keseimbangan, dan organ tubuh lain sepenuhnya normal',
+      'Orang tua pembawa (Gg) memiliki pendengaran 100% normal',
+    ],
+    mechanism:
+      'Mutasi resesif kedua alel gen GJB2 mengganggu protein Connexin 26 yang menjaga keseimbangan ion kalium di rumah siput (koklea) telinga dalam.',
+    guidance:
+      'Skrining pendengaran bayi baru lahir (OAE/BERA); alat bantu dengar dini, terapi wicara, atau implan koklea mendukung perkembangan bahasa penuh.',
+  },
+  'cond-brca': {
+    name: 'Risiko Kanker Herediter (BRCA1 / BRCA2)',
+    symptoms: [
+      'TIDAK menyebabkan penyakit di masa anak-anak — meningkatkan risiko dewasa kanker payudara (45–72%) dan ovarium (17–44%) pada perempuan',
+      'Pada pria dewasa meningkatkan risiko kanker prostat, payudara pria, dan pankreas',
+      'Ayah dan ibu sama-sama mewariskan varian ini sebesar 50% ke tiap anak',
+    ],
+    mechanism:
+      'Varian patogenik pada gen perbaikan DNA BRCA1 atau BRCA2 mengurangi kemampuan sel memperbaiki kerusakan rantai ganda DNA.',
+    guidance:
+      'Konseling genetik saat usia dewasa (mulai ~25 tahun), skrining MRI/mamografi lebih awal, dan rencana pencegahan personal bersama dokter onkologi.',
+  },
+  'cond-baldness': {
+    name: 'Kebotakan Pola Pria (Alopesia Androgenetik)',
+    symptoms: [
+      'Penipisan rambut bertahap di pelipis (garis rambut mundur) dan puncak kepala pada pria mulai usia 20–40 tahun',
+      'Anak laki-laki mewarisi lokus AR utama langsung dari kromosom X ibu (walau gen autosom dari ayah juga ikut berperan)',
+      'Anak perempuan pembawa jarang mengalami kebotakan pola pria; mungkin mengalami penipisan merata ringan setelah menopause',
+    ],
+    mechanism:
+      'Varian reseptor androgen (AR) pada kromosom X meningkatkan kepekaan folikel rambut kulit kepala terhadap hormon DHT.',
+    guidance:
+      'Kondisi jinak/kosmetik dewasa; pilihan dermatologi seperti minoxidil topikal dapat memperlambat penipisan bila diinginkan.',
+  },
   'cond-sickle-cell': {
     name: 'Anemia Sel Sabit (Sickle Cell Disease)',
     symptoms: [
@@ -425,13 +522,38 @@ function translateText(text: string): string {
     .replace(/Non-Overo/g, 'Bukan Overo')
     .replace(/\bDense\b/g, 'Pekat')
     .replace(/\bDilute\b/g, 'Dilusi')
-    .replace(/\bTabby\b/g, 'Belang Tabby')
+    .replace(/(?<!Belang )\bTabby\b/g, 'Belang Tabby')
     .replace(/\bSolid\b/g, 'Polos')
     .replace(/\bBroken\b/g, 'Totol Broken')
     .replace(/\bAffected\b/g, 'Mengidap')
     .replace(/\bCarrier\b/g, 'Pembawa')
     .replace(/\bUnaffected\b/g, 'Normal')
     .replace(/\bClear\b/g, 'Aman')
+    .replace(/High Myopia \(Miopia Tinggi\)/g, 'Miopia Tinggi (≤ −6,00 D)')
+    .replace(/Myopia \(Nearsightedness \/ Miopia\)/g, 'Miopia (Rabun Jauh / Mata Minus)')
+    .replace(/Asthma & Atopic Allergies/g, 'Asma & Alergi Atopik')
+    .replace(/Type 2 Diabetes Predisposition/g, 'Risiko Diabetes Tipe 2')
+    .replace(/Familial Migraine/g, 'Migrain Genetik')
+    .replace(/Familial Hypercholesterolemia \(LDLR\)/g, 'Hiperkolesterolemia Familial (LDLR)')
+    .replace(/Congenital Hearing Loss \(GJB2\)/g, 'Gangguan Pendengaran Bawaan (GJB2)')
+    .replace(/Hereditary Cancer Susceptibility \(BRCA1\/2\)/g, 'Risiko Kanker Herediter (BRCA1/2)')
+    .replace(/Male-Pattern Hair Loss \(AR\)/g, 'Kebotakan Pola Pria (AR)')
+    .replace(/High Myopia Risk/g, 'Risiko Miopia Tinggi')
+    .replace(/Myopia Susceptible/g, 'Rentan Miopia')
+    .replace(/Elevated Risk/g, 'Risiko Meningkat')
+    .replace(/Moderate Risk/g, 'Risiko Sedang')
+    .replace(/Baseline Risk/g, 'Risiko Dasar')
+    .replace(/Severe Homozygous FH \(LL\)/g, 'FH Homozigot Berat (LL)')
+    .replace(/Heterozygous FH \(Ll\)/g, 'FH Heterozigot (Ll)')
+    .replace(/Normal LDL \(ll\)/g, 'LDL Normal (ll)')
+    .replace(/Variant Inherited \(B_\)/g, 'Mewarisi Varian (B_)')
+    .replace(/Negative \(bb\)/g, 'Negatif (bb)')
+    .replace(/Childhood myopia risk:/g, 'Risiko miopia anak:')
+    .replace(/Severe\/High Myopia sub-risk:/g, 'Sub-risiko Miopia Tinggi:')
+    .replace(/Empirical offspring risk:/g, 'Estimasi risiko keturunan:')
+    .replace(/\(polygenic \+ environmental interaction\)/g, '(interaksi multi-gen & lingkungan)')
+    .replace(/Variant inherited:/g, 'Mewarisi varian:')
+    .replace(/Negative:/g, 'Negatif:')
     .replace(/Melanin Alleles/g, 'Alel Melanin');
 }
 

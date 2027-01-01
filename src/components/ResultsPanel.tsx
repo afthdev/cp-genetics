@@ -63,7 +63,10 @@ export function ResultsPanel({
   }, [simulation.conditions]);
 
   const elevatedCount = useMemo(
-    () => simulation.conditions.filter((c) => c.affectedProbability > 0 || (c.lethalProbability ?? 0) > 0).length,
+    () =>
+      simulation.conditions.filter(
+        (c) => (c.severity !== 'none' && c.severity !== 'carrier' && c.affectedProbability > 0) || (c.lethalProbability ?? 0) > 0
+      ).length,
     [simulation.conditions]
   );
 

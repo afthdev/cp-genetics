@@ -18,6 +18,10 @@ export type InheritancePattern =
 
 export type RiskLevel = 'none' | 'carrier' | 'mild' | 'moderate' | 'high' | 'critical';
 
+export type MyopiaStatus = 'none' | 'mild' | 'high';
+
+export type MultifactorialStatus = 'none' | 'affected';
+
 export type AllelePair = [string, string];
 
 export interface PunnettCell {
@@ -228,7 +232,15 @@ export interface HumanParentProfile {
   // Blood & Immunology
   abo: AllelePair; // IA, IB, i
   rh: AllelePair; // D (+), d (-)
-  // Clinical & Health loci
+  // Clinical & Health loci (Mendelian + Polygenic/Multifactorial)
+  myopia: MyopiaStatus; // Polygenic PAX6 / GJD2 (Nearsightedness / Rabun Jauh)
+  asthma: MultifactorialStatus; // Multifactorial ORMDL3 / IL4R
+  type2Diabetes: MultifactorialStatus; // Multifactorial TCF7L2 / PPARG
+  migraine: MultifactorialStatus; // Multifactorial TRPM8 / LRP1
+  fhCholesterol: AllelePair; // LDLR (L mutant AD / l normal)
+  hearingLoss: AllelePair; // GJB2 Connexin 26 (G normal / g mutant AR)
+  brcaRisk: AllelePair; // BRCA1/2 (B pathogenic variant AD / b normal)
+  baldness: AllelePair; // X-linked AR susceptibility: Male [A|a, Y], Female [A|a, A|a]
   sickleCell: AllelePair; // A (normal) / S (HbS)
   cysticFibrosis: AllelePair; // N (normal) / f (CFTR mutation)
   thalassemia: AllelePair; // T (normal) / t (beta-thal)

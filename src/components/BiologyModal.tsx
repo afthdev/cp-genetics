@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { BookOpen, ShieldCheck, X } from 'lucide-react';
+import { HUMAN_MODEL_ATTRIBUTION_EN, HUMAN_MODEL_ATTRIBUTION_ID } from '../scene/humanGlbLoader';
 import { type Language, UI_TEXT } from '../i18n/ui';
 
 interface BiologyModalProps {
@@ -57,6 +58,9 @@ export function BiologyModal({ lang, open, onClose }: BiologyModalProps) {
               <strong>{t.modalDisclaimerTitle}:</strong> {t.modalDisclaimerBody}
             </p>
           </div>
+          <p className="modal-attribution">
+            {lang === 'id' ? HUMAN_MODEL_ATTRIBUTION_ID : HUMAN_MODEL_ATTRIBUTION_EN}
+          </p>
         </div>
       </div>
     </div>

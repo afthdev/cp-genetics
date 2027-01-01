@@ -8,6 +8,11 @@ import type { AnimalAppearance, HumanAppearance, SubjectMode } from '../types/ge
 import { type AnimatedCharacterRig, buildAnimalCharacter, buildHumanCharacter } from './characterBuilders';
 import { type DnaBridgeRig, buildDnaBridge } from './dnaHelixBuilder';
 import {
+  buildHumanGlbCharacter,
+  getCachedHumanFleshGeometry,
+  loadHumanFleshGeometry,
+} from './humanGlbLoader';
+import {
   createStudioBackdropTexture,
   createStudioHdriEnvironment,
   createStudioPbrTextures,
@@ -27,8 +32,8 @@ export interface StageSpecimens {
 }
 
 /**
- * GTAOPass subclass skipping translucent pedestals & DNA bridge so sculpted anatomical
- * figures receive crisp real-time Ground-Truth Ambient Occlusion (matching Humanitor).
+ * GTAOPass subclass skipping translucent pedestals & DNA bridge so sculpted Humanitor
+ * MakeHuman anatomical figures receive crisp real-time Ground-Truth Ambient Occlusion.
  */
 class TranslucentAwareGTAOPass extends GTAOPass {
   _overrideVisibility(): void {
@@ -52,16 +57,16 @@ class TranslucentAwareGTAOPass extends GTAOPass {
 
 const CAMERA_PRESETS: Record<StageCameraMode, { pos: THREE.Vector3; target: THREE.Vector3 }> = {
   parents: {
-    pos: new THREE.Vector3(0, 1.32, 4.75),
+    pos: new THREE.Vector3(0, 1.24, 4.35),
     target: new THREE.Vector3(0, 0.88, -0.1),
   },
   trio: {
-    pos: new THREE.Vector3(0, 1.48, 5.55),
+    pos: new THREE.Vector3(0, 1.36, 5.15),
     target: new THREE.Vector3(0, 0.86, 0.1),
   },
   offspring: {
-    pos: new THREE.Vector3(0, 1.15, 2.55),
-    target: new THREE.Vector3(0, 0.72, 0.45),
+    pos: new THREE.Vector3(0, 0.90, 3.12),
+    target: new THREE.Vector3(0, 0.72, 0.44),
   },
 };
 
@@ -89,6 +94,7 @@ export class GeneticsSceneController {
   private maleRig: AnimatedCharacterRig | null = null;
   private femaleRig: AnimatedCharacterRig | null = null;
   private offspringRig: AnimatedCharacterRig | null = null;
+  private lastSpecimens: StageSpecimens | null = null;
 
   private cameraMode: StageCameraMode = 'trio';
   private desiredCamPos = CAMERA_PRESETS.trio.pos.clone();
@@ -113,12 +119,12 @@ export class GeneticsSceneController {
     const width = Math.max(container.clientWidth, 320);
     const height = Math.max(container.clientHeight, 260);
 
-    // 1. Physically Based Renderer (ACES Filmic + PCF Soft Shadows + sRGB)
+    // 1. Physically Based Renderer calibrated to Humanitor's medical-atlas look
     this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     this.renderer.setSize(width, height);
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 0.94;
+    this.renderer.toneMappingExposure = 0.95;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -130,7 +136,7 @@ export class GeneticsSceneController {
     this.scene.background = this.backdropTexture;
     this.envRenderTarget = createStudioHdriEnvironment(this.renderer, theme);
     this.scene.environment = this.envRenderTarget.texture;
-    this.scene.environmentIntensity = darkMode ? 0.68 : 0.64;
+    this.scene.environmentIntensity = darkMode ? 0.72 : 0.66;
 
     // 3. Camera & Smooth Damped OrbitControls
     this.camera = new THREE.PerspectiveCamera(34, width / height, 0.08, 40);
@@ -140,7 +146,7 @@ export class GeneticsSceneController {
     this.controls.enableDamping = true;
     this.controls.dampingFactor = 0.065;
     this.controls.enablePan = false;
-    this.controls.minDistance = 1.4;
+    this.controls.minDistance = 1.15;
     this.controls.maxDistance = 8.0;
     this.controls.maxPolarAngle = Math.PI * 0.49;
     this.controls.minPolarAngle = Math.PI * 0.12;
@@ -149,11 +155,11 @@ export class GeneticsSceneController {
       this.isLerpingCamera = false;
     });
 
-    // 4. Humanitor 4-Point Sculpted Medical Studio Lighting Rig
-    this.hemiLight = new THREE.HemisphereLight('#FFFDF9', '#B9C7D8', 0.48);
+    // 4. Exact Humanitor 4-Point Sculpted Medical Studio Lighting Rig
+    this.hemiLight = new THREE.HemisphereLight('#FFFDF9', '#B9C7D8', 0.46);
     this.scene.add(this.hemiLight);
 
-    this.keyLight = new THREE.DirectionalLight('#FFF6EA', 1.32);
+    this.keyLight = new THREE.DirectionalLight('#FFF6EA', 1.38);
     this.keyLight.position.set(2.8, 4.4, 3.6);
     this.keyLight.castShadow = true;
     this.keyLight.shadow.mapSize.set(1024, 1024);
@@ -171,18 +177,18 @@ export class GeneticsSceneController {
     fillLight.position.set(-3.2, 2.4, 2.2);
     this.scene.add(fillLight);
 
-    const rimLight = new THREE.DirectionalLight('#FFE4C9', 0.92);
+    const rimLight = new THREE.DirectionalLight('#FFE4C9', 0.94);
     rimLight.position.set(0.3, 2.8, -3.4);
     this.scene.add(rimLight);
 
-    const bounceLight = new THREE.DirectionalLight('#F2D5C4', 0.28);
+    const bounceLight = new THREE.DirectionalLight('#F2D5C4', 0.30);
     bounceLight.position.set(0, -1.6, 1.8);
     this.scene.add(bounceLight);
 
     // 5. Soft contact shadow floor
     this.floorMesh = new THREE.Mesh(
       new THREE.CircleGeometry(6.5, 64),
-      new THREE.ShadowMaterial({ opacity: darkMode ? 0.34 : 0.16 })
+      new THREE.ShadowMaterial({ opacity: darkMode ? 0.34 : 0.15 })
     );
     this.floorMesh.rotation.x = -Math.PI / 2;
     this.floorMesh.position.y = 0;
@@ -190,7 +196,7 @@ export class GeneticsSceneController {
     this.floorMesh.userData.skipAoPass = true;
     this.scene.add(this.floorMesh);
 
-    // 6. Shared Procedural PBR Micro-Textures (Skin pores, Fur strands, Studio knit)
+    // 6. Shared Procedural PBR Micro-Textures (Humanitor dermis + animal fur)
     this.pbrTextures = createStudioPbrTextures();
 
     // 7. Sleek DNA Helix Bridge
@@ -199,6 +205,14 @@ export class GeneticsSceneController {
 
     // 8. Real-time GTAO Ambient Occlusion Post-Processing (matching Humanitor)
     this.initPostProcessing(width, height);
+
+    // 9. Stream real MakeHuman CC0 flesh GLBs once and upgrade human figures immediately on arrival
+    void Promise.all([loadHumanFleshGeometry('male'), loadHumanFleshGeometry('female')]).then(([maleGeo, femaleGeo]) => {
+      if (this.disposed) return;
+      if ((maleGeo || femaleGeo) && this.lastSpecimens?.mode === 'human') {
+        this.rebuildRigs(this.lastSpecimens);
+      }
+    });
 
     this.resizeObserver = new ResizeObserver(() => this.handleResize());
     this.resizeObserver.observe(container);
@@ -221,23 +235,23 @@ export class GeneticsSceneController {
 
       const gtaoPass = new TranslucentAwareGTAOPass(this.scene, this.camera, width, height);
       gtaoPass.output = GTAOPass.OUTPUT.Default;
-      gtaoPass.blendIntensity = 0.52;
+      gtaoPass.blendIntensity = 0.56;
       gtaoPass.updateGtaoMaterial({
-        radius: 0.11,
+        radius: 0.095,
         distanceExponent: 1.8,
         thickness: 0.45,
-        scale: 1.12,
-        samples: 10,
+        scale: 1.14,
+        samples: 12,
         distanceFallOff: 0.85,
       });
       gtaoPass.updatePdMaterial({
         lumaPhi: 10,
         depthPhi: 2,
         normalPhi: 3,
-        radius: 3.2,
+        radius: 3.4,
         radiusExponent: 1.5,
         rings: 2,
-        samples: 10,
+        samples: 12,
       });
       composer.addPass(gtaoPass);
       composer.addPass(new OutputPass());
@@ -259,20 +273,20 @@ export class GeneticsSceneController {
 
     const nextEnv = createStudioHdriEnvironment(this.renderer, theme);
     this.scene.environment = nextEnv.texture;
-    this.scene.environmentIntensity = darkMode ? 0.68 : 0.64;
+    this.scene.environmentIntensity = darkMode ? 0.72 : 0.66;
     this.envRenderTarget.dispose();
     this.envRenderTarget = nextEnv;
 
-    this.hemiLight.intensity = darkMode ? 0.44 : 0.48;
-    this.keyLight.intensity = darkMode ? 1.44 : 1.32;
-    (this.floorMesh.material as THREE.ShadowMaterial).opacity = darkMode ? 0.34 : 0.16;
+    this.hemiLight.intensity = darkMode ? 0.44 : 0.46;
+    this.keyLight.intensity = darkMode ? 1.48 : 1.38;
+    (this.floorMesh.material as THREE.ShadowMaterial).opacity = darkMode ? 0.34 : 0.15;
   }
 
   public setCameraMode(mode: StageCameraMode): void {
     this.cameraMode = mode;
     const preset = CAMERA_PRESETS[mode];
-    const yAdj = this.currentMode === 'animal' ? -0.24 : 0;
-    const zAdj = this.currentMode === 'animal' && mode === 'trio' ? -0.55 : 0;
+    const yAdj = this.currentMode === 'animal' ? -0.22 : 0;
+    const zAdj = this.currentMode === 'animal' && mode === 'trio' ? -0.45 : 0;
     this.desiredCamPos.set(preset.pos.x, preset.pos.y + yAdj, preset.pos.z + zAdj);
     this.desiredCamTarget.set(preset.target.x, preset.target.y + yAdj * 0.9, preset.target.z);
     this.isLerpingCamera = !this.reducedMotion;
@@ -296,19 +310,35 @@ export class GeneticsSceneController {
   public updateSpecimens(specimens: StageSpecimens): void {
     const modeChanged = this.currentMode !== specimens.mode;
     this.currentMode = specimens.mode;
+    this.lastSpecimens = specimens;
+    this.rebuildRigs(specimens);
+    if (modeChanged) {
+      this.setCameraMode(this.cameraMode);
+    }
+  }
+
+  private buildHumanRig(appearance: HumanAppearance, isChild: boolean): AnimatedCharacterRig {
+    const cached = getCachedHumanFleshGeometry(appearance.sex);
+    if (cached) {
+      return buildHumanGlbCharacter(appearance, cached, this.pbrTextures, isChild);
+    }
+    return buildHumanCharacter(appearance, this.pbrTextures, isChild);
+  }
+
+  private rebuildRigs(specimens: StageSpecimens): void {
     this.clearRigs();
 
     if (specimens.mode === 'human') {
       if (specimens.maleHuman) {
-        this.maleRig = buildHumanCharacter(specimens.maleHuman, this.pbrTextures, false);
+        this.maleRig = this.buildHumanRig(specimens.maleHuman, false);
         this.scene.add(this.maleRig.root);
       }
       if (specimens.femaleHuman) {
-        this.femaleRig = buildHumanCharacter(specimens.femaleHuman, this.pbrTextures, false);
+        this.femaleRig = this.buildHumanRig(specimens.femaleHuman, false);
         this.scene.add(this.femaleRig.root);
       }
       if (specimens.offspringHuman) {
-        this.offspringRig = buildHumanCharacter(specimens.offspringHuman, this.pbrTextures, true);
+        this.offspringRig = this.buildHumanRig(specimens.offspringHuman, true);
         this.scene.add(this.offspringRig.root);
       }
     } else {
@@ -326,9 +356,6 @@ export class GeneticsSceneController {
       }
     }
 
-    if (modeChanged) {
-      this.setCameraMode(this.cameraMode);
-    }
     this.applyStagePositions(this.crossAnimActive ? this.crossAnimElapsed / this.crossAnimDuration : 0);
   }
 
@@ -338,22 +365,22 @@ export class GeneticsSceneController {
 
     const inward = crossProgress > 0 ? Math.sin(crossProgress * Math.PI) * 0.28 : 0;
     const isAnimal = this.currentMode === 'animal';
-    const parentX = (this.cameraMode === 'trio' ? 1.18 : 0.94) - inward;
-    const parentZ = this.cameraMode === 'trio' ? -0.3 : 0.0;
+    const parentX = (this.cameraMode === 'trio' ? 1.12 : 0.90) - inward;
+    const parentZ = this.cameraMode === 'trio' ? -0.28 : 0.0;
 
     if (this.maleRig) {
       this.maleRig.root.visible = showParents;
       this.maleRig.root.position.set(-parentX, 0, parentZ);
-      this.maleRig.root.rotation.y = isAnimal ? 0.52 : 0.22;
+      this.maleRig.root.rotation.y = isAnimal ? 0.52 : 0.18;
     }
     if (this.femaleRig) {
       this.femaleRig.root.visible = showParents;
       this.femaleRig.root.position.set(parentX, 0, parentZ);
-      this.femaleRig.root.rotation.y = isAnimal ? -0.52 : -0.22;
+      this.femaleRig.root.rotation.y = isAnimal ? -0.52 : -0.18;
     }
     if (this.offspringRig) {
       this.offspringRig.root.visible = showOffspring;
-      this.offspringRig.root.position.set(0, 0, 0.45);
+      this.offspringRig.root.position.set(0, 0, 0.44);
       this.offspringRig.root.rotation.y = isAnimal ? 0.26 : 0.04;
       if (crossProgress > 0 && crossProgress < 1) {
         const reveal = Math.max(0.01, Math.min(1, (crossProgress - 0.42) / 0.45));

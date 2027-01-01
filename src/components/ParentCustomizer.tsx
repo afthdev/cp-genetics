@@ -235,6 +235,14 @@ export function ParentCustomizer({
     };
 
     const activeHealthCount = [
+      parent.myopia !== 'none' ? 'affected' : 'clear',
+      parent.asthma,
+      parent.type2Diabetes,
+      parent.migraine,
+      parent.fhCholesterol.includes('L') ? 'affected' : 'clear',
+      arStatus(parent.hearingLoss, 'g'),
+      parent.brcaRisk.includes('B') ? 'affected' : 'clear',
+      xlStatus(parent.baldness, 'a'),
       arStatus(parent.thalassemia, 't'),
       arStatus(parent.sickleCell, 'S'),
       arStatus(parent.cysticFibrosis, 'f'),
@@ -243,7 +251,8 @@ export function ParentCustomizer({
       xlStatus(parent.g6pd, 'g'),
       xlStatus(parent.hemophiliaA, 'h'),
       parent.marfan.includes('M') ? 'affected' : 'clear',
-    ].filter((s) => s !== 'clear').length;
+      arStatus(parent.lactase, 'l') === 'affected' ? 'affected' : 'clear',
+    ].filter((s) => s !== 'clear' && s !== 'none').length;
 
     return (
       <>
@@ -486,6 +495,119 @@ export function ParentCustomizer({
             <div className="health-accordion-body">
               <p className="helper-note">{t.healthExplainNote}</p>
 
+              {/* Group 1: Eye & Common Family Risks (Miopia prominently #1!) */}
+              <span className="health-subhead">{t.healthGroupCommon}</span>
+
+              <div className="tri-row">
+                <span className="tri-label">
+                  {lang === 'id' ? 'Miopia (Rabun Jauh / Minus)' : 'Miopia / Myopia (Nearsighted)'}
+                </span>
+                <div className="tri-pills" role="group" aria-label="Miopia">
+                  <button
+                    type="button"
+                    className={`tri-btn ${parent.myopia === 'none' ? 'active clear' : ''}`}
+                    onClick={() => update({ myopia: 'none' })}
+                  >
+                    {t.myopiaNone}
+                  </button>
+                  <button
+                    type="button"
+                    className={`tri-btn ${parent.myopia === 'mild' ? 'active carrier' : ''}`}
+                    onClick={() => update({ myopia: 'mild' })}
+                  >
+                    {t.myopiaMild}
+                  </button>
+                  <button
+                    type="button"
+                    className={`tri-btn ${parent.myopia === 'high' ? 'active affected' : ''}`}
+                    onClick={() => update({ myopia: 'high' })}
+                  >
+                    {t.myopiaHigh}
+                  </button>
+                </div>
+              </div>
+
+              <StatusTriToggle
+                label={lang === 'id' ? 'Asma & Alergi Atopik' : 'Asthma & Allergies'}
+                value={parent.asthma === 'affected' ? 'affected' : 'clear'}
+                allowCarrier={false}
+                clearLabel={t.statusClear}
+                carrierLabel={t.statusCarrier}
+                affectedLabel={t.statusAffected}
+                onChange={(v) => update({ asthma: v === 'affected' ? 'affected' : 'none' })}
+              />
+              <StatusTriToggle
+                label={lang === 'id' ? 'Diabetes Tipe 2' : 'Type 2 Diabetes'}
+                value={parent.type2Diabetes === 'affected' ? 'affected' : 'clear'}
+                allowCarrier={false}
+                clearLabel={t.statusClear}
+                carrierLabel={t.statusCarrier}
+                affectedLabel={t.statusAffected}
+                onChange={(v) => update({ type2Diabetes: v === 'affected' ? 'affected' : 'none' })}
+              />
+              <StatusTriToggle
+                label={lang === 'id' ? 'Migrain Genetik' : 'Familial Migraine'}
+                value={parent.migraine === 'affected' ? 'affected' : 'clear'}
+                allowCarrier={false}
+                clearLabel={t.statusClear}
+                carrierLabel={t.statusCarrier}
+                affectedLabel={t.statusAffected}
+                onChange={(v) => update({ migraine: v === 'affected' ? 'affected' : 'none' })}
+              />
+              <StatusTriToggle
+                label={lang === 'id' ? 'Kebotakan Pola Pria (AR)' : 'Male-Pattern Hair Loss (AR)'}
+                value={xlStatus(parent.baldness, 'a')}
+                allowCarrier={!isMale}
+                clearLabel={t.statusClear}
+                carrierLabel={t.statusCarrier}
+                affectedLabel={t.statusAffected}
+                onChange={(v) =>
+                  update({
+                    baldness: isMale
+                      ? [v === 'affected' ? 'a' : 'A', 'Y']
+                      : v === 'clear'
+                        ? ['A', 'A']
+                        : v === 'carrier'
+                          ? ['A', 'a']
+                          : ['a', 'a'],
+                  })
+                }
+              />
+
+              {/* Group 2: Heart, Hearing & Hereditary Screening */}
+              <span className="health-subhead">{t.healthGroupScreening}</span>
+
+              <StatusTriToggle
+                label={lang === 'id' ? 'Kolesterol Genetik (LDLR)' : 'Familial Cholesterol (LDLR)'}
+                value={parent.fhCholesterol.includes('L') ? 'affected' : 'clear'}
+                allowCarrier={false}
+                clearLabel={t.statusClear}
+                carrierLabel={t.statusCarrier}
+                affectedLabel={t.statusAffected}
+                onChange={(v) => update({ fhCholesterol: v === 'affected' ? ['L', 'l'] : ['l', 'l'] })}
+              />
+              <StatusTriToggle
+                label={lang === 'id' ? 'Pendengaran Bawaan (GJB2)' : 'Congenital Hearing Loss (GJB2)'}
+                value={arStatus(parent.hearingLoss, 'g')}
+                allowCarrier
+                clearLabel={t.statusClear}
+                carrierLabel={t.statusCarrier}
+                affectedLabel={t.statusAffected}
+                onChange={(v) => update({ hearingLoss: v === 'clear' ? ['G', 'G'] : v === 'carrier' ? ['G', 'g'] : ['g', 'g'] })}
+              />
+              <StatusTriToggle
+                label={lang === 'id' ? 'Risiko Kanker BRCA1/2' : 'BRCA1/2 Cancer Risk'}
+                value={parent.brcaRisk.includes('B') ? 'affected' : 'clear'}
+                allowCarrier={false}
+                clearLabel={t.statusClear}
+                carrierLabel={t.statusCarrier}
+                affectedLabel={t.statusAffected}
+                onChange={(v) => update({ brcaRisk: v === 'affected' ? ['B', 'b'] : ['b', 'b'] })}
+              />
+
+              {/* Group 3: Blood, Metabolic & Classic Hereditary */}
+              <span className="health-subhead">{t.healthGroupHereditary}</span>
+
               <StatusTriToggle
                 label={lang === 'id' ? 'Beta-Thalassemia' : 'Beta-Thalassemia'}
                 value={arStatus(parent.thalassemia, 't')}
@@ -587,6 +709,15 @@ export function ParentCustomizer({
                 carrierLabel={t.statusCarrier}
                 affectedLabel={t.statusAffected}
                 onChange={(v) => update({ marfan: v === 'affected' ? ['M', 'm'] : ['m', 'm'] })}
+              />
+              <StatusTriToggle
+                label={lang === 'id' ? 'Intoleransi Laktosa Dewasa' : 'Adult Lactose Intolerance'}
+                value={arStatus(parent.lactase, 'l')}
+                allowCarrier
+                clearLabel={t.statusClear}
+                carrierLabel={t.statusCarrier}
+                affectedLabel={t.statusAffected}
+                onChange={(v) => update({ lactase: v === 'clear' ? ['L', 'L'] : v === 'carrier' ? ['L', 'l'] : ['l', 'l'] })}
               />
 
               <label className="checkbox-row">
@@ -823,6 +954,147 @@ export function ParentCustomizer({
               { label: 'aa — OCA1', value: ['a', 'a'] },
             ]}
             onChange={(albinism) => update({ albinism })}
+          />
+        </div>
+
+        <div className="control-group">
+          <h3 className="group-heading">{t.healthGroupCommon} &amp; {t.healthGroupScreening}</h3>
+          <div className="field-row">
+            <div className="field-label-wrap">
+              <label htmlFor={`myopia-lab-${activeSex}`} className="field-label">
+                Miopia / Myopia
+              </label>
+              <span className="field-locus">
+                PAX6 · GJD2 <span className="field-badge">Polygenic</span>
+              </span>
+            </div>
+            <select
+              id={`myopia-lab-${activeSex}`}
+              className="field-select"
+              value={parent.myopia}
+              onChange={(e) => update({ myopia: e.target.value as HumanParentProfile['myopia'] })}
+            >
+              <option value="none">{t.myopiaNone} (Emmetropic)</option>
+              <option value="mild">{t.myopiaMild} (−0.50 to −5.75 D)</option>
+              <option value="high">{t.myopiaHigh} (≤ −6.00 D)</option>
+            </select>
+          </div>
+          <div className="field-row">
+            <div className="field-label-wrap">
+              <label htmlFor={`asthma-lab-${activeSex}`} className="field-label">
+                {lang === 'id' ? 'Asma & Alergi' : 'Asthma & Atopy'}
+              </label>
+              <span className="field-locus">
+                ORMDL3 · IL4R <span className="field-badge">Polygenic</span>
+              </span>
+            </div>
+            <select
+              id={`asthma-lab-${activeSex}`}
+              className="field-select"
+              value={parent.asthma}
+              onChange={(e) => update({ asthma: e.target.value as HumanParentProfile['asthma'] })}
+            >
+              <option value="none">{t.statusClear}</option>
+              <option value="affected">{t.statusAffected}</option>
+            </select>
+          </div>
+          <div className="field-row">
+            <div className="field-label-wrap">
+              <label htmlFor={`t2d-lab-${activeSex}`} className="field-label">
+                {lang === 'id' ? 'Diabetes Tipe 2' : 'Type 2 Diabetes'}
+              </label>
+              <span className="field-locus">
+                TCF7L2 <span className="field-badge">Polygenic</span>
+              </span>
+            </div>
+            <select
+              id={`t2d-lab-${activeSex}`}
+              className="field-select"
+              value={parent.type2Diabetes}
+              onChange={(e) => update({ type2Diabetes: e.target.value as HumanParentProfile['type2Diabetes'] })}
+            >
+              <option value="none">{t.statusClear}</option>
+              <option value="affected">{t.statusAffected}</option>
+            </select>
+          </div>
+          <div className="field-row">
+            <div className="field-label-wrap">
+              <label htmlFor={`migraine-lab-${activeSex}`} className="field-label">
+                {lang === 'id' ? 'Migrain Genetik' : 'Familial Migraine'}
+              </label>
+              <span className="field-locus">
+                TRPM8 · LRP1 <span className="field-badge">Polygenic</span>
+              </span>
+            </div>
+            <select
+              id={`migraine-lab-${activeSex}`}
+              className="field-select"
+              value={parent.migraine}
+              onChange={(e) => update({ migraine: e.target.value as HumanParentProfile['migraine'] })}
+            >
+              <option value="none">{t.statusClear}</option>
+              <option value="affected">{t.statusAffected}</option>
+            </select>
+          </div>
+          <AlleleSelect
+            id={`fh-${activeSex}`}
+            label={lang === 'id' ? 'Kolesterol Genetik' : 'Familial Cholesterol'}
+            locus="LDLR Chr 19"
+            badge="AD"
+            value={parent.fhCholesterol}
+            options={[
+              { label: 'll — Clear', value: ['l', 'l'] },
+              { label: 'Ll — Heterozygous FH', value: ['L', 'l'] },
+              { label: 'LL — Homozygous Severe', value: ['L', 'L'] },
+            ]}
+            onChange={(fhCholesterol) => update({ fhCholesterol })}
+          />
+          <AlleleSelect
+            id={`hearing-${activeSex}`}
+            label={lang === 'id' ? 'Pendengaran Bawaan' : 'Congenital Hearing Loss'}
+            locus="GJB2 Chr 13"
+            badge="AR"
+            value={parent.hearingLoss}
+            options={[
+              { label: 'GG — Clear', value: ['G', 'G'] },
+              { label: 'Gg — Carrier', value: ['G', 'g'] },
+              { label: 'gg — Affected', value: ['g', 'g'] },
+            ]}
+            onChange={(hearingLoss) => update({ hearingLoss })}
+          />
+          <AlleleSelect
+            id={`brca-${activeSex}`}
+            label="BRCA1/2 Risk"
+            locus="BRCA1/2"
+            badge="AD"
+            value={parent.brcaRisk}
+            options={[
+              { label: 'bb — Negative', value: ['b', 'b'] },
+              { label: 'Bb — Pathogenic Variant', value: ['B', 'b'] },
+            ]}
+            onChange={(brcaRisk) => update({ brcaRisk })}
+          />
+          <AlleleSelect
+            id={`bald-${activeSex}`}
+            label={lang === 'id' ? 'Kebotakan Pola Pria' : 'Androgenetic Alopecia'}
+            locus="AR Chr X"
+            badge="X-Link"
+            value={parent.baldness}
+            options={xOpts('A', 'a', t.statusAffected)}
+            onChange={(baldness) => update({ baldness })}
+          />
+          <AlleleSelect
+            id={`lactase-${activeSex}`}
+            label={lang === 'id' ? 'Intoleransi Laktosa' : 'Lactase Persistence'}
+            locus="MCM6 / LCT"
+            badge="AR"
+            value={parent.lactase}
+            options={[
+              { label: 'LL — Persistent', value: ['L', 'L'] },
+              { label: 'Ll — Persistent (Carrier)', value: ['L', 'l'] },
+              { label: 'll — Adult Intolerant', value: ['l', 'l'] },
+            ]}
+            onChange={(lactase) => update({ lactase })}
           />
         </div>
       </>

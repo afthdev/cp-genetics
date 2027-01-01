@@ -6,6 +6,8 @@ import type {
   HeightPrediction,
   HumanAppearance,
   HumanParentProfile,
+  MultifactorialStatus,
+  MyopiaStatus,
   OffspringHealthFinding,
   OffspringTraitSummary,
   PunnettCell,
@@ -67,6 +69,14 @@ export const HUMAN_PRESETS: HumanPreset[] = [
       ptcTaster: ['T', 't'],
       abo: ['i', 'i'],
       rh: ['D', 'D'],
+      myopia: 'none',
+      asthma: 'none',
+      type2Diabetes: 'none',
+      migraine: 'none',
+      fhCholesterol: ['l', 'l'],
+      hearingLoss: ['G', 'G'],
+      brcaRisk: ['b', 'b'],
+      baldness: ['A', 'A'],
       sickleCell: ['A', 'A'],
       cysticFibrosis: ['N', 'N'],
       thalassemia: ['T', 't'],
@@ -97,6 +107,14 @@ export const HUMAN_PRESETS: HumanPreset[] = [
       ptcTaster: ['T', 't'],
       abo: ['IA', 'i'],
       rh: ['D', 'd'],
+      myopia: 'none',
+      asthma: 'none',
+      type2Diabetes: 'none',
+      migraine: 'none',
+      fhCholesterol: ['l', 'l'],
+      hearingLoss: ['G', 'G'],
+      brcaRisk: ['b', 'b'],
+      baldness: ['A', 'a'],
       sickleCell: ['A', 'A'],
       cysticFibrosis: ['N', 'N'],
       thalassemia: ['T', 't'],
@@ -127,6 +145,14 @@ export const HUMAN_PRESETS: HumanPreset[] = [
       ptcTaster: ['T', 'T'],
       abo: ['i', 'i'],
       rh: ['d', 'd'],
+      myopia: 'none',
+      asthma: 'none',
+      type2Diabetes: 'none',
+      migraine: 'none',
+      fhCholesterol: ['l', 'l'],
+      hearingLoss: ['G', 'G'],
+      brcaRisk: ['b', 'b'],
+      baldness: ['A', 'A'],
       sickleCell: ['A', 'A'],
       cysticFibrosis: ['N', 'f'],
       thalassemia: ['T', 'T'],
@@ -157,6 +183,14 @@ export const HUMAN_PRESETS: HumanPreset[] = [
       ptcTaster: ['T', 't'],
       abo: ['IB', 'i'],
       rh: ['D', 'D'],
+      myopia: 'none',
+      asthma: 'none',
+      type2Diabetes: 'none',
+      migraine: 'none',
+      fhCholesterol: ['l', 'l'],
+      hearingLoss: ['G', 'G'],
+      brcaRisk: ['b', 'b'],
+      baldness: ['A', 'A'],
       sickleCell: ['A', 'S'],
       cysticFibrosis: ['N', 'N'],
       thalassemia: ['T', 'T'],
@@ -187,6 +221,14 @@ export const HUMAN_PRESETS: HumanPreset[] = [
       ptcTaster: ['T', 'T'],
       abo: ['IA', 'IB'],
       rh: ['D', 'D'],
+      myopia: 'mild',
+      asthma: 'none',
+      type2Diabetes: 'none',
+      migraine: 'none',
+      fhCholesterol: ['l', 'l'],
+      hearingLoss: ['G', 'g'],
+      brcaRisk: ['b', 'b'],
+      baldness: ['A', 'A'],
       sickleCell: ['A', 'A'],
       cysticFibrosis: ['N', 'N'],
       thalassemia: ['T', 'T'],
@@ -217,6 +259,14 @@ export const HUMAN_PRESETS: HumanPreset[] = [
       ptcTaster: ['t', 't'],
       abo: ['IA', 'i'],
       rh: ['d', 'd'],
+      myopia: 'none',
+      asthma: 'none',
+      type2Diabetes: 'none',
+      migraine: 'affected',
+      fhCholesterol: ['l', 'l'],
+      hearingLoss: ['G', 'G'],
+      brcaRisk: ['b', 'b'],
+      baldness: ['A', 'A'],
       sickleCell: ['A', 'A'],
       cysticFibrosis: ['N', 'f'],
       thalassemia: ['T', 'T'],
@@ -243,6 +293,7 @@ export function createHumanFromPreset(presetId: string, sex: Sex, customName?: s
     colorBlindness: fixX(p.colorBlindness),
     g6pd: fixX(p.g6pd),
     hemophiliaA: fixX(p.hemophiliaA),
+    baldness: fixX(p.baldness),
   });
 }
 
@@ -275,6 +326,14 @@ export function sanitizeHumanParent(raw: HumanParentProfile): HumanParentProfile
     ptcTaster: clampAllelePair(raw.ptcTaster, ['T', 't']),
     abo: clampAllelePair(raw.abo, ['IA', 'IB', 'i']),
     rh: clampAllelePair(raw.rh, ['D', 'd']),
+    myopia: (['none', 'mild', 'high'] as const).includes(raw.myopia) ? raw.myopia : 'none',
+    asthma: (['none', 'affected'] as const).includes(raw.asthma) ? raw.asthma : 'none',
+    type2Diabetes: (['none', 'affected'] as const).includes(raw.type2Diabetes) ? raw.type2Diabetes : 'none',
+    migraine: (['none', 'affected'] as const).includes(raw.migraine) ? raw.migraine : 'none',
+    fhCholesterol: clampAllelePair(raw.fhCholesterol ?? ['l', 'l'], ['L', 'l']),
+    hearingLoss: clampAllelePair(raw.hearingLoss ?? ['G', 'G'], ['G', 'g']),
+    brcaRisk: clampAllelePair(raw.brcaRisk ?? ['b', 'b'], ['B', 'b']),
+    baldness: clampAllelePair(raw.baldness ?? ['A', 'A'], ['A', 'a'], isMale),
     sickleCell: clampAllelePair(raw.sickleCell, ['A', 'S']),
     cysticFibrosis: clampAllelePair(raw.cysticFibrosis, ['N', 'f']),
     thalassemia: clampAllelePair(raw.thalassemia, ['T', 't']),
@@ -741,6 +800,87 @@ function buildXLinkedRecessiveCondition(params: {
   };
 }
 
+export function computeMyopiaRisk(father: MyopiaStatus, mother: MyopiaStatus): {
+  probability: number;
+  highRiskShare: number;
+  severity: RiskLevel;
+} {
+  const rank = (s: MyopiaStatus) => (s === 'high' ? 2 : s === 'mild' ? 1 : 0);
+  const a = rank(father);
+  const b = rank(mother);
+  const sum = a + b;
+  if (sum === 0) return { probability: 0.12, highRiskShare: 0.01, severity: 'none' };
+  if (a === 2 && b === 2) return { probability: 0.78, highRiskShare: 0.36, severity: 'high' };
+  if ((a === 2 && b === 1) || (a === 1 && b === 2)) return { probability: 0.68, highRiskShare: 0.24, severity: 'high' };
+  if (a === 1 && b === 1) return { probability: 0.58, highRiskShare: 0.12, severity: 'moderate' };
+  if (a === 2 || b === 2) return { probability: 0.45, highRiskShare: 0.14, severity: 'moderate' };
+  return { probability: 0.35, highRiskShare: 0.05, severity: 'mild' };
+}
+
+function buildMultifactorialCondition(params: {
+  id: string;
+  name: string;
+  geneSymbol: string;
+  chromosome: string;
+  fatherAffected: boolean;
+  motherAffected: boolean;
+  fatherLabel: string;
+  motherLabel: string;
+  p0: number;
+  p1: number;
+  p2: number;
+  sev1: RiskLevel;
+  sev2: RiskLevel;
+  symptoms: string[];
+  mechanism: string;
+  clinicalGuidance: string;
+}): ConditionPrediction {
+  const count = (params.fatherAffected ? 1 : 0) + (params.motherAffected ? 1 : 0);
+  const prob = count === 2 ? params.p2 : count === 1 ? params.p1 : params.p0;
+  const severity: RiskLevel = count === 2 ? params.sev2 : count === 1 ? params.sev1 : 'none';
+  const fAlleles: AllelePair = params.fatherAffected ? ['R', 'r'] : ['r', 'r'];
+  const mAlleles: AllelePair = params.motherAffected ? ['R', 'r'] : ['r', 'r'];
+  const cross = crossAutosomal(fAlleles, mAlleles, ['R', 'r']);
+
+  return {
+    id: params.id,
+    name: params.name,
+    geneSymbol: params.geneSymbol,
+    chromosome: params.chromosome,
+    pattern: 'polygenic',
+    affectedProbability: prob,
+    carrierProbability: 0,
+    unaffectedProbability: Math.max(0, 1 - prob),
+    severity,
+    symptoms: params.symptoms,
+    mechanism: params.mechanism,
+    clinicalGuidance: params.clinicalGuidance,
+    punnett: buildPunnettMatrix({
+      id: params.id,
+      title: `${params.name} (Polygenic Liability)`,
+      geneSymbol: params.geneSymbol,
+      chromosome: params.chromosome,
+      pattern: 'polygenic',
+      paternalGametes: [params.fatherLabel, 'Polygenic'],
+      maternalGametes: [params.motherLabel, 'Polygenic'],
+      cells: cross.grid.map((r) =>
+        r.map((cell) => {
+          const rCnt = (cell.alleles[0] === 'R' ? 1 : 0) + (cell.alleles[1] === 'R' ? 1 : 0);
+          return {
+            paternalGamete: cell.paternalGamete,
+            maternalGamete: cell.maternalGamete,
+            genotype: rCnt === 2 ? 'High Liability' : rCnt === 1 ? 'Moderate Liability' : 'Baseline Liability',
+            phenotype: rCnt === 2 ? 'Elevated Risk' : rCnt === 1 ? 'Moderate Risk' : 'Baseline Risk',
+            swatch: rCnt === 2 ? '#DC2626' : rCnt === 1 ? '#D97706' : '#0F766E',
+            risk: rCnt === 2 ? params.sev2 : rCnt === 1 ? params.sev1 : 'none',
+          };
+        })
+      ),
+      summaryNote: `Empirical offspring risk: ${formatPercent(prob)} (polygenic + environmental interaction)`,
+    }),
+  };
+}
+
 export function simulateHumanCross(
   rawFather: HumanParentProfile,
   rawMother: HumanParentProfile,
@@ -1075,6 +1215,295 @@ export function simulateHumanCross(
   };
 
   // 9. Clinical Conditions & Genetic Symptoms
+  // 9a. Myopia / Nearsightedness (Miopia / Rabun Jauh — Polygenic PAX6 / GJD2)
+  const myopiaCalc = computeMyopiaRisk(father.myopia, mother.myopia);
+  const myopiaStatusLabel = (s: MyopiaStatus) =>
+    s === 'high' ? 'High Myopia (≤−6D)' : s === 'mild' ? 'Mild–Mod Myopia' : 'Emmetropic (Clear)';
+  const myopiaFAlleles: AllelePair =
+    father.myopia === 'high' ? ['M', 'M'] : father.myopia === 'mild' ? ['M', 'm'] : ['m', 'm'];
+  const myopiaMAlleles: AllelePair =
+    mother.myopia === 'high' ? ['M', 'M'] : mother.myopia === 'mild' ? ['M', 'm'] : ['m', 'm'];
+  const myopiaCross = crossAutosomal(myopiaFAlleles, myopiaMAlleles, ['M', 'm']);
+  const myopiaCond: ConditionPrediction = {
+    id: 'cond-myopia',
+    name: 'Myopia (Nearsightedness / Miopia)',
+    geneSymbol: 'PAX6 · GJD2 · ZNF644',
+    chromosome: 'Polygenic (500+ Loci)',
+    pattern: 'polygenic',
+    affectedProbability: myopiaCalc.probability,
+    carrierProbability: 0,
+    unaffectedProbability: Math.max(0, 1 - myopiaCalc.probability),
+    severity: myopiaCalc.severity,
+    symptoms: [
+      'Blurry distance vision (whiteboards, road signs), squinting, and eye strain or headaches during school years',
+      'Progressive axial eyeball elongation typically accelerating between ages 6 and 16',
+      'High Myopia (≤ −6.00 D) elevates adult risk of retinal detachment, myopic maculopathy, glaucoma, and early cataracts',
+      'Strongly modifiable by environment: ≥2 hours/day of outdoor natural daylight significantly lowers onset risk',
+    ],
+    mechanism:
+      'Polygenic inheritance across refractive-development loci (including GJD2, PAX6, and ZNF644) regulates axial eye growth and scleral remodeling, interacting closely with childhood outdoor light exposure and sustained near-work.',
+    clinicalGuidance:
+      'Schedule a pediatric eye exam by age 3–5 (earlier if a parent has High Myopia), encourage ≥2 hours/day outdoors, apply 20-20-20 screen breaks, and discuss myopia-control options (low-dose atropine, orthokeratology, or DIMS lenses) if progression begins.',
+    punnett: buildPunnettMatrix({
+      id: 'cond-myopia',
+      title: 'Myopia / Miopia (Polygenic Risk Model)',
+      geneSymbol: 'PAX6 · GJD2',
+      chromosome: 'Polygenic',
+      pattern: 'polygenic',
+      paternalGametes: [myopiaStatusLabel(father.myopia), `Allele ${myopiaFAlleles[1]}`],
+      maternalGametes: [myopiaStatusLabel(mother.myopia), `Allele ${myopiaMAlleles[1]}`],
+      cells: myopiaCross.grid.map((r) =>
+        r.map((cell) => {
+          const mCnt = (cell.alleles[0] === 'M' ? 1 : 0) + (cell.alleles[1] === 'M' ? 1 : 0);
+          return {
+            paternalGamete: cell.paternalGamete,
+            maternalGamete: cell.maternalGamete,
+            genotype: mCnt === 2 ? 'High Polygenic Load' : mCnt === 1 ? 'Moderate Load' : 'Low Load',
+            phenotype: mCnt === 2 ? 'High Myopia Risk' : mCnt === 1 ? 'Myopia Susceptible' : 'Baseline Risk',
+            swatch: mCnt === 2 ? '#DC2626' : mCnt === 1 ? '#D97706' : '#0F766E',
+            risk: mCnt === 2 ? 'high' : mCnt === 1 ? 'moderate' : 'none',
+          };
+        })
+      ),
+      summaryNote: `Childhood myopia risk: ${formatPercent(myopiaCalc.probability)} · Severe/High Myopia sub-risk: ${formatPercent(myopiaCalc.highRiskShare)}`,
+    }),
+  };
+
+  // 9b. Asthma & Atopic Allergies (ORMDL3 / IL4R — Multifactorial)
+  const asthmaCond = buildMultifactorialCondition({
+    id: 'cond-asthma',
+    name: 'Asthma & Atopic Allergies',
+    geneSymbol: 'ORMDL3 · IL4R · FLG',
+    chromosome: 'Polygenic (Chr 17q21, 16p)',
+    fatherAffected: father.asthma === 'affected',
+    motherAffected: mother.asthma === 'affected',
+    fatherLabel: father.asthma === 'affected' ? 'Asthma/Atopy' : 'Clear',
+    motherLabel: mother.asthma === 'affected' ? 'Asthma/Atopy' : 'Clear',
+    p0: 0.10,
+    p1: 0.28,
+    p2: 0.55,
+    sev1: 'moderate',
+    sev2: 'high',
+    symptoms: [
+      'Recurrent wheezing, chest tightness, nighttime cough, or shortness of breath',
+      'Often co-occurs with allergic rhinitis (hay fever) or childhood atopic eczema (the "atopic march")',
+      'Triggered by dust mites, viral colds, smoke, pollen, or cold air',
+    ],
+    mechanism:
+      'Polygenic variants in airway remodeling (ORMDL3/GSDMB) and Th2 immune signaling (IL4R/IL13) heighten bronchial hyperresponsiveness and IgE sensitization.',
+    clinicalGuidance:
+      'Maintain a smoke-free indoor environment, control dust mites/mold, and consult a pediatrician early if persistent wheezing or eczema appears.',
+  });
+
+  // 9c. Type 2 Diabetes Predisposition (TCF7L2 — Multifactorial)
+  const diabetesCond = buildMultifactorialCondition({
+    id: 'cond-t2d',
+    name: 'Type 2 Diabetes Predisposition',
+    geneSymbol: 'TCF7L2 · PPARG · KCNJ11',
+    chromosome: 'Polygenic (Chr 10q25)',
+    fatherAffected: father.type2Diabetes === 'affected',
+    motherAffected: mother.type2Diabetes === 'affected',
+    fatherLabel: father.type2Diabetes === 'affected' ? 'T2D History' : 'Clear',
+    motherLabel: mother.type2Diabetes === 'affected' ? 'T2D History' : 'Clear',
+    p0: 0.10,
+    p1: 0.40,
+    p2: 0.70,
+    sev1: 'moderate',
+    sev2: 'high',
+    symptoms: [
+      'Adult-onset insulin resistance and gradual elevation of fasting blood glucose / HbA1c',
+      'Often silent for years; later signs include increased thirst, fatigue, frequent urination, and slow healing',
+      'Lifestyle factors (physical activity, balanced fiber-rich nutrition, healthy body weight) can cut inherited risk by >50%',
+    ],
+    mechanism:
+      'Polygenic susceptibility variants (notably TCF7L2) reduce pancreatic beta-cell insulin secretion reserve and heighten peripheral insulin resistance over adulthood.',
+    clinicalGuidance:
+      'Build active daily habits from childhood, limit sugary beverages, and perform routine fasting glucose / HbA1c checks in adulthood.',
+  });
+
+  // 9d. Familial Migraine (TRPM8 / LRP1 — Multifactorial)
+  const migraineCond = buildMultifactorialCondition({
+    id: 'cond-migraine',
+    name: 'Familial Migraine Susceptibility',
+    geneSymbol: 'TRPM8 · LRP1 · PRDM16',
+    chromosome: 'Polygenic (Chr 2, 12)',
+    fatherAffected: father.migraine === 'affected',
+    motherAffected: mother.migraine === 'affected',
+    fatherLabel: father.migraine === 'affected' ? 'Migraine' : 'Clear',
+    motherLabel: mother.migraine === 'affected' ? 'Migraine' : 'Clear',
+    p0: 0.12,
+    p1: 0.40,
+    p2: 0.70,
+    sev1: 'mild',
+    sev2: 'moderate',
+    symptoms: [
+      'Recurrent throbbing unilateral headaches lasting 4–72 hours, often beginning in adolescence',
+      'Sensitivity to bright light (photophobia), sound (phonophobia), and nausea',
+      'About 25–30% experience temporary visual aura (shimmering zig-zags) prior to headache onset',
+    ],
+    mechanism:
+      'Heritable excitability of trigeminovascular pain pathways and ion-channel regulation lowers the threshold for cortical spreading depression.',
+    clinicalGuidance:
+      'Track sleep regularity, hydration, and personal triggers; modern acute and preventive migraine therapies are highly effective.',
+  });
+
+  // 9e. Familial Hypercholesterolemia (LDLR — Autosomal Dominant)
+  const fhCross = crossAutosomal(father.fhCholesterol, mother.fhCholesterol, ['L', 'l']);
+  let fhAff = 0;
+  let fhSev = 0;
+  let fhUnaff = 0;
+  for (const row of fhCross.distribution) {
+    const cnt = (row.alleles[0] === 'L' ? 1 : 0) + (row.alleles[1] === 'L' ? 1 : 0);
+    if (cnt === 2) {
+      fhAff += row.probability;
+      fhSev += row.probability;
+    } else if (cnt === 1) {
+      fhAff += row.probability;
+    } else {
+      fhUnaff += row.probability;
+    }
+  }
+  const fhCond: ConditionPrediction = {
+    id: 'cond-fh',
+    name: 'Familial Hypercholesterolemia (LDLR)',
+    geneSymbol: 'LDLR / APOB / PCSK9',
+    chromosome: 'Chr 19p13.2',
+    pattern: 'autosomal-dominant',
+    affectedProbability: fhAff,
+    carrierProbability: 0,
+    unaffectedProbability: fhUnaff,
+    lethalProbability: fhSev > 0 ? fhSev : undefined,
+    severity: fhSev > 0 ? 'critical' : fhAff > 0 ? 'high' : 'none',
+    symptoms: [
+      'Lifelong severely elevated LDL ("bad") cholesterol from birth (typically >190 mg/dL in heterozygotes)',
+      'Tendon xanthomas (cholesterol nodules over Achilles/knuckles) and corneal arcus at a young age',
+      'Untreated heterozygous FH raises early coronary artery disease risk; homozygous LL causes extreme cholesterol (>500 mg/dL) in childhood',
+    ],
+    mechanism:
+      'Autosomal dominant loss-of-function mutations in hepatic LDL receptors (LDLR) impair bloodstream clearance of LDL particles.',
+    clinicalGuidance:
+      'Early pediatric fasting lipid panel (ages 2–8 if a parent is affected) and early lipid-lowering therapy normalize long-term cardiovascular prognosis.',
+    punnett: buildPunnettMatrix({
+      id: 'cond-fh',
+      title: 'Familial Hypercholesterolemia (LDLR)',
+      geneSymbol: 'LDLR',
+      chromosome: 'Chr 19',
+      pattern: 'autosomal-dominant',
+      paternalGametes: [...father.fhCholesterol],
+      maternalGametes: [...mother.fhCholesterol],
+      cells: fhCross.grid.map((r) =>
+        r.map((cell) => {
+          const cnt = (cell.alleles[0] === 'L' ? 1 : 0) + (cell.alleles[1] === 'L' ? 1 : 0);
+          return {
+            paternalGamete: cell.paternalGamete,
+            maternalGamete: cell.maternalGamete,
+            genotype: cell.genotype,
+            phenotype: cnt === 2 ? 'Severe Homozygous FH (LL)' : cnt === 1 ? 'Heterozygous FH (Ll)' : 'Normal LDL (ll)',
+            swatch: cnt === 2 ? '#991B1B' : cnt === 1 ? '#DC2626' : '#0F766E',
+            risk: cnt === 2 ? 'critical' : cnt === 1 ? 'high' : 'none',
+          };
+        })
+      ),
+      summaryNote: `Affected: ${formatPercent(fhAff)} · Clear: ${formatPercent(fhUnaff)}`,
+    }),
+  };
+
+  // 9f. Congenital Hearing Loss (GJB2 Connexin 26 — Autosomal Recessive)
+  const hearingCond = buildAutosomalRecessiveCondition({
+    id: 'cond-hearing-loss',
+    name: 'Congenital Hearing Loss (Connexin 26)',
+    geneSymbol: 'GJB2 (DFNB1)',
+    chromosome: 'Chr 13q12.11',
+    paternal: father.hearingLoss,
+    maternal: mother.hearingLoss,
+    normalAllele: 'G',
+    mutantAllele: 'g',
+    severityIfAffected: 'high',
+    symptoms: [
+      'Mild-to-profound bilateral sensorineural hearing loss present at birth or early infancy',
+      'Nonsyndromic — intelligence, balance, and other organ systems are completely normal',
+      'Heterozygous carriers (Gg) have completely normal hearing',
+    ],
+    mechanism:
+      'Biallelic mutations in GJB2 disrupt Connexin 26 gap-junction potassium recycling in the inner-ear cochlea.',
+    clinicalGuidance:
+      'Universal newborn otoacoustic emission (OAE/ABR) hearing screening; early hearing aids, speech therapy, or cochlear implants support full language development.',
+  });
+
+  // 9g. Hereditary Breast & Ovarian Cancer Susceptibility (BRCA1/2 — Autosomal Dominant)
+  const brcaCross = crossAutosomal(father.brcaRisk, mother.brcaRisk, ['B', 'b']);
+  let brcaAff = 0;
+  let brcaUnaff = 0;
+  for (const row of brcaCross.distribution) {
+    if (row.alleles.includes('B')) brcaAff += row.probability;
+    else brcaUnaff += row.probability;
+  }
+  const brcaCond: ConditionPrediction = {
+    id: 'cond-brca',
+    name: 'Hereditary Cancer Susceptibility (BRCA1/2)',
+    geneSymbol: 'BRCA1 / BRCA2',
+    chromosome: 'Chr 17q21 / 13q13',
+    pattern: 'autosomal-dominant',
+    affectedProbability: brcaAff,
+    carrierProbability: 0,
+    unaffectedProbability: brcaUnaff,
+    severity: brcaAff > 0 ? 'high' : 'none',
+    symptoms: [
+      'Does NOT cause childhood illness — increases adult lifetime risk of breast (45–72%) and ovarian (17–44%) cancer in females',
+      'In adult males, elevates lifetime risk of prostate, male breast, and pancreatic cancer',
+      'Both fathers and mothers transmit the variant equally (50% per child)',
+    ],
+    mechanism:
+      'Pathogenic variants in BRCA1 or BRCA2 impair homologous-recombination DNA double-strand break repair in adult somatic cells.',
+    clinicalGuidance:
+      'Adult genetic counseling (typically age 25+), enhanced breast MRI/mammography screening protocols, and personalized oncology prevention planning.',
+    punnett: buildPunnettMatrix({
+      id: 'cond-brca',
+      title: 'BRCA1/2 Hereditary Susceptibility',
+      geneSymbol: 'BRCA1 / BRCA2',
+      chromosome: 'Chr 17 / 13',
+      pattern: 'autosomal-dominant',
+      paternalGametes: [...father.brcaRisk],
+      maternalGametes: [...mother.brcaRisk],
+      cells: brcaCross.grid.map((r) =>
+        r.map((cell) => {
+          const hasB = cell.alleles.includes('B');
+          return {
+            paternalGamete: cell.paternalGamete,
+            maternalGamete: cell.maternalGamete,
+            genotype: cell.genotype,
+            phenotype: hasB ? 'Variant Inherited (B_)' : 'Negative (bb)',
+            swatch: hasB ? '#DC2626' : '#0F766E',
+            risk: hasB ? 'high' : 'none',
+          };
+        })
+      ),
+      summaryNote: `Variant inherited: ${formatPercent(brcaAff)} · Negative: ${formatPercent(brcaUnaff)}`,
+    }),
+  };
+
+  // 9h. Male-Pattern Hair Loss / Androgenetic Alopecia (AR — X-Linked Susceptibility)
+  const baldnessCond = buildXLinkedRecessiveCondition({
+    id: 'cond-baldness',
+    name: 'Male-Pattern Hair Loss (Androgenetic Alopecia)',
+    geneSymbol: 'AR (Androgen Receptor)',
+    chromosome: 'Chr Xq12 (X-Linked)',
+    fatherPair: father.baldness,
+    motherPair: mother.baldness,
+    normalAllele: 'A',
+    mutantAllele: 'a',
+    severityIfAffected: 'mild',
+    symptoms: [
+      'Gradual adult receding hairline (bitemporal) and crown thinning in men starting in their 20s–40s',
+      'Sons inherit the key AR locus directly from their mother\'s X chromosome (though autosomal genes from father also contribute)',
+      'Daughters carrying X^a rarely experience classic baldness; may see mild diffuse thinning post-menopause',
+    ],
+    mechanism:
+      'High-sensitivity variants near the X-linked Androgen Receptor (AR) gene heighten scalp follicle miniaturization in response to dihydrotestosterone (DHT).',
+    clinicalGuidance:
+      'Cosmetic/benign adult trait; dermatology options (topical minoxidil, finasteride in adult men) slow follicular miniaturization if desired.',
+  });
+
   const sickleCellCond = buildAutosomalRecessiveCondition({
     id: 'cond-sickle-cell',
     name: 'Sickle Cell Disease (HbS)',
@@ -1314,6 +1743,14 @@ export function simulateHumanCross(
   });
 
   const conditions: ConditionPrediction[] = [
+    myopiaCond,
+    asthmaCond,
+    diabetesCond,
+    migraineCond,
+    fhCond,
+    hearingCond,
+    brcaCond,
+    baldnessCond,
     sickleCellCond,
     cfCond,
     thalCond,
@@ -1345,7 +1782,11 @@ export function simulateHumanCross(
   }
 
   for (const cond of conditions) {
-    if (cond.severity === 'critical' || (cond.severity === 'high' && cond.affectedProbability > 0)) {
+    if (
+      cond.severity === 'critical' ||
+      (cond.severity === 'high' && cond.affectedProbability > 0) ||
+      (cond.id === 'cond-myopia' && cond.affectedProbability >= 0.45)
+    ) {
       alerts.push({
         id: `alert-${cond.id}`,
         level: cond.severity === 'critical' ? 'critical' : 'warning',
@@ -1353,7 +1794,9 @@ export function simulateHumanCross(
         probability: cond.affectedProbability,
         summary: cond.maleRisk
           ? `X-linked transmission gives sons a ${formatPercent(cond.maleRisk.affected)} chance of being affected and daughters a ${formatPercent(cond.femaleRisk?.affected ?? 0)} chance affected (${formatPercent(cond.femaleRisk?.carrier ?? 0)} carrier).`
-          : `Each pregnancy carries a ${formatPercent(cond.affectedProbability)} probability of an affected child${cond.carrierProbability > 0 ? ` and ${formatPercent(cond.carrierProbability)} probability of a carrier` : ''}.`,
+          : cond.pattern === 'polygenic'
+            ? `Parental history raises estimated offspring risk to ${formatPercent(cond.affectedProbability)} (modifiable with early preventive habits).`
+            : `Each pregnancy carries a ${formatPercent(cond.affectedProbability)} probability of an affected child${cond.carrierProbability > 0 ? ` and ${formatPercent(cond.carrierProbability)} probability of a carrier` : ''}.`,
         recommendation: cond.clinicalGuidance,
       });
     }
@@ -1448,9 +1891,20 @@ function buildModalHumanChild(
   const albinism = pickTopPair(father.albinism, mother.albinism, ['A', 'a']);
   const marfan = pickTopPair(father.marfan, mother.marfan, ['M', 'm']);
   const lactase = pickTopPair(father.lactase, mother.lactase, ['L', 'l']);
+  const fhCholesterol = pickTopPair(father.fhCholesterol, mother.fhCholesterol, ['L', 'l']);
+  const hearingLoss = pickTopPair(father.hearingLoss, mother.hearingLoss, ['G', 'g']);
+  const brcaRisk = pickTopPair(father.brcaRisk, mother.brcaRisk, ['B', 'b']);
   const cb: AllelePair = [father.colorBlindness[0], mother.colorBlindness[0]];
   const g6pd: AllelePair = [father.g6pd[0], mother.g6pd[0]];
   const hem: AllelePair = [father.hemophiliaA[0], mother.hemophiliaA[0]];
+  const baldness: AllelePair = [father.baldness[0], mother.baldness[0]];
+  const myopiaCalc = computeMyopiaRisk(father.myopia, mother.myopia);
+  const modalMyopia: MyopiaStatus =
+    myopiaCalc.probability >= 0.65 ? (myopiaCalc.highRiskShare >= 0.3 ? 'high' : 'mild') : myopiaCalc.probability >= 0.5 ? 'mild' : 'none';
+  const modalAsthma: MultifactorialStatus = father.asthma === 'affected' && mother.asthma === 'affected' ? 'affected' : 'none';
+  const modalDiabetes: MultifactorialStatus =
+    father.type2Diabetes === 'affected' && mother.type2Diabetes === 'affected' ? 'affected' : 'none';
+  const modalMigraine: MultifactorialStatus = father.migraine === 'affected' && mother.migraine === 'affected' ? 'affected' : 'none';
 
   return assembleHumanOffspring({
     id: 'modal-human',
@@ -1470,6 +1924,14 @@ function buildModalHumanChild(
     ptcTaster: ptc,
     abo,
     rh,
+    myopia: modalMyopia,
+    asthma: modalAsthma,
+    type2Diabetes: modalDiabetes,
+    migraine: modalMigraine,
+    fhCholesterol,
+    hearingLoss,
+    brcaRisk,
+    baldness,
     sickleCell,
     cysticFibrosis: cf,
     thalassemia: thal,
@@ -1516,6 +1978,33 @@ export function sampleHumanChild(
     if (mg === 'M') skinMelanin += 1;
   }
 
+  const myopiaCalc = computeMyopiaRisk(father.myopia, mother.myopia);
+  const myopiaRoll = rng();
+  const sampledMyopia: MyopiaStatus =
+    myopiaRoll < myopiaCalc.highRiskShare
+      ? 'high'
+      : myopiaRoll < myopiaCalc.probability
+        ? 'mild'
+        : 'none';
+  const asthmaProb =
+    father.asthma === 'affected' && mother.asthma === 'affected'
+      ? 0.55
+      : father.asthma === 'affected' || mother.asthma === 'affected'
+        ? 0.28
+        : 0.1;
+  const t2dProb =
+    father.type2Diabetes === 'affected' && mother.type2Diabetes === 'affected'
+      ? 0.7
+      : father.type2Diabetes === 'affected' || mother.type2Diabetes === 'affected'
+        ? 0.4
+        : 0.1;
+  const migProb =
+    father.migraine === 'affected' && mother.migraine === 'affected'
+      ? 0.7
+      : father.migraine === 'affected' || mother.migraine === 'affected'
+        ? 0.4
+        : 0.12;
+
   const profile: HumanParentProfile = {
     name: sex === 'male' ? `Child #${indexLabel} (Boy)` : `Child #${indexLabel} (Girl)`,
     sex,
@@ -1533,6 +2022,14 @@ export function sampleHumanChild(
     ptcTaster: sampleAutosomalPair(father.ptcTaster, mother.ptcTaster, ['T', 't'], rng),
     abo: sampleAutosomalPair(father.abo, mother.abo, ['IA', 'IB', 'i'], rng),
     rh: sampleAutosomalPair(father.rh, mother.rh, ['D', 'd'], rng),
+    myopia: sampledMyopia,
+    asthma: rng() < asthmaProb ? 'affected' : 'none',
+    type2Diabetes: rng() < t2dProb ? 'affected' : 'none',
+    migraine: rng() < migProb ? 'affected' : 'none',
+    fhCholesterol: sampleAutosomalPair(father.fhCholesterol, mother.fhCholesterol, ['L', 'l'], rng),
+    hearingLoss: sampleAutosomalPair(father.hearingLoss, mother.hearingLoss, ['G', 'g'], rng),
+    brcaRisk: sampleAutosomalPair(father.brcaRisk, mother.brcaRisk, ['B', 'b'], rng),
+    baldness: sampleXLinkedPair(father.baldness, mother.baldness, sex, ['A', 'a'], rng),
     sickleCell: sampleAutosomalPair(father.sickleCell, mother.sickleCell, ['A', 'S'], rng),
     cysticFibrosis: sampleAutosomalPair(father.cysticFibrosis, mother.cysticFibrosis, ['N', 'f'], rng),
     thalassemia: sampleAutosomalPair(father.thalassemia, mother.thalassemia, ['T', 't'], rng),
@@ -1600,6 +2097,46 @@ function assembleHumanOffspring(profile: HumanParentProfile & { id: string }): S
 
   const healthFindings: OffspringHealthFinding[] = [];
 
+  if (profile.myopia !== 'none') {
+    healthFindings.push({
+      name: profile.myopia === 'high' ? 'High Myopia (Miopia Tinggi)' : 'Myopia (Nearsightedness / Miopia)',
+      status: 'Affected',
+      risk: profile.myopia === 'high' ? 'high' : 'moderate',
+      genotype: 'Polygenic (PAX6 / GJD2)',
+      symptoms:
+        profile.myopia === 'high'
+          ? ['Severe distance blur (≤ −6.00 D)', 'Elevated axial elongation & retinal detachment screening needed']
+          : ['Blurry distant vision (corrective glasses/lenses)', 'Benefits from ≥2h/day outdoor daylight'],
+    });
+  }
+  if (profile.asthma === 'affected') {
+    healthFindings.push({
+      name: 'Asthma & Atopic Allergies',
+      status: 'Affected',
+      risk: 'moderate',
+      genotype: 'Polygenic (ORMDL3 / IL4R)',
+      symptoms: ['Wheezing, airway sensitivity, or allergic rhinitis/eczema'],
+    });
+  }
+  if (profile.type2Diabetes === 'affected') {
+    healthFindings.push({
+      name: 'Type 2 Diabetes Predisposition',
+      status: 'Affected',
+      risk: 'moderate',
+      genotype: 'Polygenic (TCF7L2)',
+      symptoms: ['Elevated adult insulin-resistance risk (strongly modifiable by lifestyle)'],
+    });
+  }
+  if (profile.migraine === 'affected') {
+    healthFindings.push({
+      name: 'Familial Migraine',
+      status: 'Affected',
+      risk: 'mild',
+      genotype: 'Polygenic (TRPM8 / LRP1)',
+      symptoms: ['Recurrent throbbing headaches with light/sound sensitivity'],
+    });
+  }
+
   const evalAR = (
     name: string,
     pair: AllelePair,
@@ -1635,6 +2172,7 @@ function assembleHumanOffspring(profile: HumanParentProfile & { id: string }): S
     'Thalassemia Minor: mild microcytosis',
   ], true);
   evalAR('Oculocutaneous Albinism (OCA1)', profile.albinism, 'A', 'a', 'moderate', ['Hypopigmentation', 'Photophobia & nystagmus']);
+  evalAR('Congenital Hearing Loss (GJB2)', profile.hearingLoss, 'G', 'g', 'high', ['Bilateral congenital sensorineural hearing loss']);
   evalAR('Adult Lactose Intolerance', profile.lactase, 'L', 'l', 'mild', ['Post-dairy bloating/cramping in adulthood']);
 
   const evalXL = (name: string, pair: AllelePair, mut: string, affRisk: RiskLevel, symptoms: string[]) => {
@@ -1656,6 +2194,28 @@ function assembleHumanOffspring(profile: HumanParentProfile & { id: string }): S
   evalXL('Red-Green Color Deficiency', profile.colorBlindness, 'c', 'mild', ['Altered red-green cone discrimination']);
   evalXL('G6PD Deficiency', profile.g6pd, 'g', 'moderate', ['Oxidative hemolytic episodes (fava beans / sulfa drugs)']);
   evalXL('Hemophilia A', profile.hemophiliaA, 'h', 'high', ['Factor VIII deficiency & prolonged bleeding']);
+  evalXL('Male-Pattern Hair Loss (AR)', profile.baldness, 'a', 'mild', ['Elevated adult androgenetic alopecia susceptibility']);
+
+  const fhCount = (profile.fhCholesterol[0] === 'L' ? 1 : 0) + (profile.fhCholesterol[1] === 'L' ? 1 : 0);
+  if (fhCount > 0) {
+    healthFindings.push({
+      name: 'Familial Hypercholesterolemia (LDLR)',
+      status: fhCount === 2 ? 'Severe / Lethal' : 'Affected',
+      risk: fhCount === 2 ? 'critical' : 'high',
+      genotype: canonicalPair(profile.fhCholesterol[0], profile.fhCholesterol[1], ['L', 'l']),
+      symptoms: ['Lifelong severely elevated LDL cholesterol', 'Early cardiovascular prevention advised'],
+    });
+  }
+
+  if (profile.brcaRisk.includes('B')) {
+    healthFindings.push({
+      name: 'Hereditary Cancer Susceptibility (BRCA1/2)',
+      status: 'Affected',
+      risk: 'high',
+      genotype: canonicalPair(profile.brcaRisk[0], profile.brcaRisk[1], ['B', 'b']),
+      symptoms: ['Elevated adult breast/ovarian/prostate cancer risk', 'Adult screening & genetic counseling advised'],
+    });
+  }
 
   const marfanCount = (profile.marfan[0] === 'M' ? 1 : 0) + (profile.marfan[1] === 'M' ? 1 : 0);
   if (marfanCount > 0) {

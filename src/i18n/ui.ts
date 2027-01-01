@@ -73,6 +73,12 @@ export interface UiDictionary {
   statusClear: string;
   statusCarrier: string;
   statusAffected: string;
+  myopiaNone: string;
+  myopiaMild: string;
+  myopiaHigh: string;
+  healthGroupCommon: string;
+  healthGroupScreening: string;
+  healthGroupHereditary: string;
   healthExplainNote: string;
 
   // Simple Animal Labels
@@ -237,8 +243,8 @@ export const UI_TEXT: Record<Language, UiDictionary> = {
     sectionAppearance: 'Appearance',
     sectionBloodHeight: 'Height & Blood Type',
     sectionFeatures: 'Facial Traits',
-    sectionHealthOptional: 'Health & Inherited Risks (Optional)',
-    sectionHealthHint: 'Tap to check hereditary conditions like Thalassemia, Sickle Cell, Color Blindness, etc.',
+    sectionHealthOptional: 'Health & Inherited Risks (17 Checks)',
+    sectionHealthHint: 'Tap to check Miopia (Myopia), Asthma, Diabetes, Cholesterol, Hearing, Thalassemia, Color Blindness & more.',
     sectionAnimalCoat: 'Coat, Ears & Appearance',
     sectionAnimalHealth: 'Health & Breeding Safety Checks',
 
@@ -276,7 +282,13 @@ export const UI_TEXT: Record<Language, UiDictionary> = {
     statusClear: 'None',
     statusCarrier: 'Carrier',
     statusAffected: 'Affected',
-    healthExplainNote: 'Carrier = healthy parent who silently carries 1 copy of the gene.',
+    myopiaNone: 'Normal',
+    myopiaMild: 'Mild–Mod',
+    myopiaHigh: 'High (≤−6D)',
+    healthGroupCommon: 'Eye & Common Family Risks',
+    healthGroupScreening: 'Heart, Hearing & Cancer Screening',
+    healthGroupHereditary: 'Blood, Metabolic & Classic Hereditary',
+    healthExplainNote: 'Carrier = healthy parent who silently carries 1 copy of the gene. Polygenic traits (like Miopia) also depend on daily habits.',
 
     coatMainColor: 'Main Coat Color',
     coatPattern: 'Pattern & Markings',
@@ -468,8 +480,8 @@ export const UI_TEXT: Record<Language, UiDictionary> = {
     sectionAppearance: 'Ciri Fisik',
     sectionBloodHeight: 'Tinggi Badan & Golongan Darah',
     sectionFeatures: 'Ciri Wajah',
-    sectionHealthOptional: 'Riwayat Kesehatan & Genetik (Opsional)',
-    sectionHealthHint: 'Buka untuk mengecek risiko turunan seperti Thalassemia, Anemia Sel Sabit, Buta Warna, dll.',
+    sectionHealthOptional: 'Kesehatan & Risiko Turunan (17 Cek)',
+    sectionHealthHint: 'Buka untuk cek Miopia (Rabun Jauh), Asma, Diabetes, Kolesterol, Pendengaran, Thalassemia, Buta Warna, dll.',
     sectionAnimalCoat: 'Warna Bulu, Telinga & Fisik',
     sectionAnimalHealth: 'Cek Kesehatan & Keamanan Kawin',
 
@@ -505,9 +517,15 @@ export const UI_TEXT: Record<Language, UiDictionary> = {
     consanguinityDesc: 'Menampilkan catatan konseling peningkatan risiko gen resesif (F = 6,25%)',
 
     statusClear: 'Normal',
-    statusCarrier: 'Pembawa (Carrier)',
+    statusCarrier: 'Pembawa',
     statusAffected: 'Mengidap',
-    healthExplainNote: 'Pembawa (Carrier) = orang tua sehat namun diam-diam membawa 1 salinan gen.',
+    myopiaNone: 'Normal',
+    myopiaMild: 'Ringan–Sedang',
+    myopiaHigh: 'Tinggi (≤−6D)',
+    healthGroupCommon: 'Mata & Risiko Keluarga Umum',
+    healthGroupScreening: 'Skrining Jantung, Pendengaran & Kanker',
+    healthGroupHereditary: 'Darah, Metabolik & Genetik Klasik',
+    healthExplainNote: 'Pembawa (Carrier) = orang tua sehat yang diam-diam membawa 1 gen. Sifat multi-gen (seperti Miopia) juga dipengaruhi gaya hidup.',
 
     coatMainColor: 'Warna Utama Bulu',
     coatPattern: 'Pola & Corak Bulu',

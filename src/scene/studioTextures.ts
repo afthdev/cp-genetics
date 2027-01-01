@@ -1,6 +1,11 @@
 import * as THREE from 'three';
 
 export interface StudioPbrTextureSet {
+  // Humanitor MakeHuman world-space box-UV dermis maps (repeat 1x1 because GLB UVs are pre-scaled at 5.5 tiles/m)
+  humanFleshAlbedo: THREE.CanvasTexture;
+  humanFleshNormal: THREE.CanvasTexture;
+  humanFleshRoughness: THREE.CanvasTexture;
+  // Procedural fallback / animal PBR maps
   skinBump: THREE.CanvasTexture;
   skinNormal: THREE.CanvasTexture;
   skinRoughness: THREE.CanvasTexture;
@@ -81,7 +86,7 @@ function heightCanvasToNormalCanvas(heightCanvas: HTMLCanvasElement, strength = 
 
 /**
  * Synthesizes a 32-bit floating-point Medical Studio Softbox HDRI environment map
- * prefiltered through PMREMGenerator (same studio realism as Humanitor).
+ * prefiltered through PMREMGenerator (exact Humanitor medical-atlas studio light rig).
  */
 export function createStudioHdriEnvironment(
   renderer: THREE.WebGLRenderer,
@@ -91,14 +96,14 @@ export function createStudioHdriEnvironment(
   const height = 128;
   const data = new Float32Array(width * height * 4);
   const isDark = theme === 'dark';
-  const ambientSky: [number, number, number] = isDark ? [0.16, 0.19, 0.25] : [0.38, 0.39, 0.42];
-  const ambientFloor: [number, number, number] = isDark ? [0.06, 0.07, 0.09] : [0.24, 0.22, 0.20];
+  const ambientSky: [number, number, number] = isDark ? [0.16, 0.19, 0.25] : [0.36, 0.37, 0.40];
+  const ambientFloor: [number, number, number] = isDark ? [0.06, 0.07, 0.09] : [0.22, 0.20, 0.18];
 
   const softboxes = [
-    { dir: new THREE.Vector3(0.62, 0.54, 0.57).normalize(), radius: 0.48, softness: 0.35, color: [1.0, 0.96, 0.91], intensity: isDark ? 4.3 : 4.7 },
-    { dir: new THREE.Vector3(-0.74, 0.34, 0.58).normalize(), radius: 0.55, softness: 0.42, color: [0.82, 0.90, 1.0], intensity: isDark ? 2.2 : 2.5 },
-    { dir: new THREE.Vector3(0.0, 0.98, 0.18).normalize(), radius: 0.40, softness: 0.30, color: [0.98, 0.99, 1.0], intensity: isDark ? 3.1 : 3.4 },
-    { dir: new THREE.Vector3(-0.18, 0.46, -0.87).normalize(), radius: 0.44, softness: 0.32, color: [1.0, 0.89, 0.78], intensity: isDark ? 2.9 : 2.8 },
+    { dir: new THREE.Vector3(0.62, 0.54, 0.57).normalize(), radius: 0.48, softness: 0.35, color: [1.0, 0.96, 0.91], intensity: isDark ? 4.4 : 4.8 },
+    { dir: new THREE.Vector3(-0.74, 0.34, 0.58).normalize(), radius: 0.55, softness: 0.42, color: [0.80, 0.89, 1.0], intensity: isDark ? 2.2 : 2.5 },
+    { dir: new THREE.Vector3(0.0, 0.98, 0.18).normalize(), radius: 0.40, softness: 0.30, color: [0.98, 0.99, 1.0], intensity: isDark ? 3.2 : 3.4 },
+    { dir: new THREE.Vector3(-0.18, 0.46, -0.87).normalize(), radius: 0.44, softness: 0.32, color: [1.0, 0.88, 0.76], intensity: isDark ? 3.0 : 2.8 },
     { dir: new THREE.Vector3(0.18, 0.24, 0.95).normalize(), radius: 0.22, softness: 0.18, color: [1.0, 0.98, 0.96], intensity: isDark ? 2.4 : 2.2 },
   ];
 
@@ -140,6 +145,8 @@ export function createStudioHdriEnvironment(
 
   const hdrTex = new THREE.DataTexture(data, width, height, THREE.RGBAFormat, THREE.FloatType);
   hdrTex.mapping = THREE.EquirectangularReflectionMapping;
+  hdrTex.magFilter = THREE.LinearFilter;
+  hdrTex.minFilter = THREE.LinearFilter;
   hdrTex.needsUpdate = true;
 
   const pmrem = new THREE.PMREMGenerator(renderer);
@@ -153,15 +160,15 @@ export function createStudioHdriEnvironment(
 export function createStudioBackdropTexture(theme: 'light' | 'dark'): THREE.CanvasTexture {
   const [canvas, ctx] = makeCanvas(512);
   if (ctx) {
-    const grad = ctx.createRadialGradient(256, 210, 28, 256, 256, 370);
+    const grad = ctx.createRadialGradient(256, 215, 24, 256, 256, 360);
     if (theme === 'dark') {
-      grad.addColorStop(0, '#1e2531');
-      grad.addColorStop(0.58, '#131820');
-      grad.addColorStop(1, '#0b0e14');
+      grad.addColorStop(0, '#1e2430');
+      grad.addColorStop(0.58, '#13171f');
+      grad.addColorStop(1, '#0b0d12');
     } else {
       grad.addColorStop(0, '#fcfbf8');
-      grad.addColorStop(0.6, '#f3efe6');
-      grad.addColorStop(1, '#e6e0d4');
+      grad.addColorStop(0.62, '#f3efe6');
+      grad.addColorStop(1, '#e7e1d5');
     }
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, 512, 512);
@@ -173,44 +180,88 @@ export function createStudioBackdropTexture(theme: 'light' | 'dark'): THREE.Canv
 }
 
 /**
- * Generates shared procedural PBR micro-maps for human skin, animal fur, and subtle woven fabric.
+ * Generates shared procedural PBR micro-maps calibrated to Humanitor's anatomical dermal realism
+ * (world-space 1x1 dermis maps for MakeHuman GLB meshes + fur micro-strand maps for animals).
  */
 export function createStudioPbrTextures(): StudioPbrTextureSet {
-  // 1. Human Dermis Micro-Pores & Oil Roughness
-  const [skinBumpCanvas, sbCtx] = makeCanvas(256);
-  if (sbCtx) {
-    sbCtx.fillStyle = '#868686';
-    sbCtx.fillRect(0, 0, 256, 256);
-    for (let i = 0; i < 3000; i += 1) {
+  // 1. Humanitor Real Flesh Albedo Micro-Mottling (subtle fine dermal grain — zero blotchiness!)
+  const [fleshAlbCanvas, faCtx] = makeCanvas(512);
+  if (faCtx) {
+    faCtx.fillStyle = '#FAF5F0';
+    faCtx.fillRect(0, 0, 512, 512);
+
+    for (let i = 0; i < 320; i += 1) {
+      const x = seededNoise(i, 31) * 512;
+      const y = seededNoise(i, 32) * 512;
+      const r = 10 + seededNoise(i, 33) * 24;
+      const warm = seededNoise(i, 34) > 0.46;
+      faCtx.fillStyle = warm ? 'rgba(208, 152, 132, 0.028)' : 'rgba(255, 248, 242, 0.026)';
+      faCtx.beginPath();
+      faCtx.arc(x, y, r, 0, Math.PI * 2);
+      faCtx.fill();
+    }
+
+    for (let i = 0; i < 2800; i += 1) {
+      const x = seededNoise(i, 41) * 512;
+      const y = seededNoise(i, 42) * 512;
+      const r = 0.6 + seededNoise(i, 43) * 1.2;
+      const dark = seededNoise(i, 44) > 0.5;
+      faCtx.fillStyle = dark ? 'rgba(176, 134, 114, 0.026)' : 'rgba(255, 248, 240, 0.022)';
+      faCtx.beginPath();
+      faCtx.arc(x, y, r, 0, Math.PI * 2);
+      faCtx.fill();
+    }
+  }
+  const humanFleshAlbedo = configureTexture(fleshAlbCanvas, 1, 1, true);
+
+  // Humanitor Dermal Micro-Pore Height & Normal Map (1x1 for 5.5 tiles/m MakeHuman GLB)
+  const [fleshBumpCanvas, fbHctx] = makeCanvas(256);
+  if (fbHctx) {
+    fbHctx.fillStyle = '#868686';
+    fbHctx.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 3200; i += 1) {
       const x = seededNoise(i, 51) * 256;
       const y = seededNoise(i, 52) * 256;
-      const r = 0.45 + seededNoise(i, 53) * 1.1;
+      const r = 0.45 + seededNoise(i, 53) * 1.15;
       const shade = Math.floor(104 + seededNoise(i, 54) * 56);
-      sbCtx.fillStyle = `rgb(${shade},${shade},${shade})`;
-      sbCtx.beginPath();
-      sbCtx.arc(x, y, r, 0, Math.PI * 2);
-      sbCtx.fill();
+      fbHctx.fillStyle = `rgb(${shade},${shade},${shade})`;
+      fbHctx.beginPath();
+      fbHctx.arc(x, y, r, 0, Math.PI * 2);
+      fbHctx.fill();
+    }
+    fbHctx.strokeStyle = 'rgba(110,110,110,0.16)';
+    fbHctx.lineWidth = 0.6;
+    for (let y = 0; y < 256; y += 8) {
+      fbHctx.beginPath();
+      fbHctx.moveTo(0, y);
+      fbHctx.lineTo(256, y + Math.sin(y * 0.15) * 3.5);
+      fbHctx.stroke();
     }
   }
-  const skinBump = configureTexture(skinBumpCanvas, 4, 4);
-  const skinNormal = configureTexture(heightCanvasToNormalCanvas(skinBumpCanvas, 1.5), 4, 4);
+  const fleshNormCanvas = heightCanvasToNormalCanvas(fleshBumpCanvas, 1.8);
+  const humanFleshNormal = configureTexture(fleshNormCanvas, 1, 1);
 
-  const [skinRoughCanvas, srCtx] = makeCanvas(256);
-  if (srCtx) {
-    srCtx.fillStyle = '#8e8e8e';
-    srCtx.fillRect(0, 0, 256, 256);
-    for (let i = 0; i < 420; i += 1) {
+  const [fleshRoughCanvas, frHctx] = makeCanvas(256);
+  if (frHctx) {
+    frHctx.fillStyle = '#8c8c8c'; // ~0.55 base oil roughness matching Humanitor
+    frHctx.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 500; i += 1) {
       const x = seededNoise(i, 61) * 256;
       const y = seededNoise(i, 62) * 256;
-      const r = 5 + seededNoise(i, 63) * 14;
-      const shade = Math.floor(118 + seededNoise(i, 64) * 52);
-      srCtx.fillStyle = `rgba(${shade},${shade},${shade},0.25)`;
-      srCtx.beginPath();
-      srCtx.arc(x, y, r, 0, Math.PI * 2);
-      srCtx.fill();
+      const r = 5 + seededNoise(i, 63) * 16;
+      const shade = Math.floor(118 + seededNoise(i, 64) * 54);
+      frHctx.fillStyle = `rgba(${shade},${shade},${shade},0.26)`;
+      frHctx.beginPath();
+      frHctx.arc(x, y, r, 0, Math.PI * 2);
+      frHctx.fill();
     }
   }
-  const skinRoughness = configureTexture(skinRoughCanvas, 4, 4);
+  const humanFleshRoughness = configureTexture(fleshRoughCanvas, 1, 1);
+
+  // Repeat 4x4 clones for procedural fallback mesh
+  const skinBump = configureTexture(fleshBumpCanvas, 4, 4);
+  const skinNormal = configureTexture(fleshNormCanvas, 4, 4);
+  const skinRoughness = configureTexture(fleshRoughCanvas, 4, 4);
 
   // 2. Animal Directional Fur Micro-Strand Normal & Roughness
   const [furHCanvas, fhCtx] = makeCanvas(256);
@@ -218,36 +269,35 @@ export function createStudioPbrTextures(): StudioPbrTextureSet {
     fhCtx.fillStyle = '#808080';
     fhCtx.fillRect(0, 0, 256, 256);
     fhCtx.lineCap = 'round';
-    for (let i = 0; i < 2200; i += 1) {
+    for (let i = 0; i < 2400; i += 1) {
       const x = seededNoise(i, 101) * 256;
       const y = seededNoise(i, 102) * 256;
-      const len = 8 + seededNoise(i, 103) * 14;
-      const shade = Math.floor(85 + seededNoise(i, 104) * 95);
-      fhCtx.strokeStyle = `rgba(${shade},${shade},${shade},0.55)`;
-      fhCtx.lineWidth = 1.1;
+      const len = 8 + seededNoise(i, 103) * 15;
+      const shade = Math.floor(82 + seededNoise(i, 104) * 98);
+      fhCtx.strokeStyle = `rgba(${shade},${shade},${shade},0.58)`;
+      fhCtx.lineWidth = 1.05;
       fhCtx.beginPath();
       fhCtx.moveTo(x, y);
-      fhCtx.lineTo(x + len, y + (seededNoise(i, 105) - 0.5) * 3);
+      fhCtx.lineTo(x + len, y + (seededNoise(i, 105) - 0.5) * 2.8);
       fhCtx.stroke();
     }
   }
-  const furNormal = configureTexture(heightCanvasToNormalCanvas(furHCanvas, 2.2), 3, 3);
+  const furNormal = configureTexture(heightCanvasToNormalCanvas(furHCanvas, 2.5), 3, 3);
 
   const [furRCanvas, frCtx] = makeCanvas(256);
   if (frCtx) {
-    frCtx.fillStyle = '#b4b4b4';
+    frCtx.fillStyle = '#bcbcbc';
     frCtx.fillRect(0, 0, 256, 256);
     for (let i = 0; i < 1200; i += 1) {
       const x = seededNoise(i, 121) * 256;
       const y = seededNoise(i, 122) * 256;
-      const shade = Math.floor(145 + seededNoise(i, 123) * 65);
-      frCtx.fillStyle = `rgba(${shade},${shade},${shade},0.3)`;
+      const shade = Math.floor(150 + seededNoise(i, 123) * 65);
+      frCtx.fillStyle = `rgba(${shade},${shade},${shade},0.32)`;
       frCtx.fillRect(x, y, 10, 1.5);
     }
   }
   const furRoughness = configureTexture(furRCanvas, 3, 3);
 
-  // 3. Subtle studio athletic knit normal
   const [fabCanvas, fbCtx] = makeCanvas(128);
   if (fbCtx) {
     fbCtx.fillStyle = '#808080';
@@ -256,14 +306,13 @@ export function createStudioPbrTextures(): StudioPbrTextureSet {
       fbCtx.fillStyle = y % 8 === 0 ? '#929292' : '#707070';
       fbCtx.fillRect(0, y, 128, 2);
     }
-    for (let x = 0; x < 128; x += 4) {
-      fbCtx.fillStyle = 'rgba(255,255,255,0.12)';
-      fbCtx.fillRect(x, 0, 2, 128);
-    }
   }
   const fabricNormal = configureTexture(heightCanvasToNormalCanvas(fabCanvas, 1.2), 10, 10);
 
   return {
+    humanFleshAlbedo,
+    humanFleshNormal,
+    humanFleshRoughness,
     skinBump,
     skinNormal,
     skinRoughness,
@@ -271,6 +320,9 @@ export function createStudioPbrTextures(): StudioPbrTextureSet {
     furRoughness,
     fabricNormal,
     dispose: () => {
+      humanFleshAlbedo.dispose();
+      humanFleshNormal.dispose();
+      humanFleshRoughness.dispose();
       skinBump.dispose();
       skinNormal.dispose();
       skinRoughness.dispose();
@@ -282,7 +334,7 @@ export function createStudioPbrTextures(): StudioPbrTextureSet {
 }
 
 /**
- * Generates a realistic radial fibrous iris texture tinted to the exact biological eye color
+ * Generates a realistic radial fibrous human iris texture tinted to the exact biological eye color
  * (deep pupil, warm collarette ring, stromal radial fibers, and crisp dark limbal ring).
  */
 export function createRealisticIrisTexture(irisHex: string): THREE.CanvasTexture {
@@ -290,8 +342,8 @@ export function createRealisticIrisTexture(irisHex: string): THREE.CanvasTexture
   if (ctx) {
     const base = new THREE.Color(irisHex);
     const darkLimbal = base.clone().multiplyScalar(0.32);
-    const brightMid = base.clone().lerp(new THREE.Color('#ffffff'), 0.18);
-    const collarette = base.clone().lerp(new THREE.Color('#d4a359'), 0.32);
+    const brightMid = base.clone().lerp(new THREE.Color('#ffffff'), 0.16);
+    const collarette = base.clone().lerp(new THREE.Color('#d4a359'), 0.30);
 
     const cx = 64;
     const cy = 64;
@@ -305,12 +357,11 @@ export function createRealisticIrisTexture(irisHex: string): THREE.CanvasTexture
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, 128, 128);
 
-    // Radial iris stromal fibers
     for (let k = 0; k < 104; k += 1) {
       const a = (k / 104) * Math.PI * 2;
       const rInner = 22 + seededNoise(k, 71) * 4;
       const rOuter = 54 + seededNoise(k, 72) * 5;
-      ctx.strokeStyle = k % 3 === 0 ? 'rgba(255,255,255,0.24)' : 'rgba(0,0,0,0.20)';
+      ctx.strokeStyle = k % 3 === 0 ? 'rgba(255,255,255,0.22)' : 'rgba(0,0,0,0.20)';
       ctx.lineWidth = 1.0;
       ctx.beginPath();
       ctx.moveTo(cx + Math.cos(a) * rInner, cy + Math.sin(a) * rInner);
@@ -325,8 +376,67 @@ export function createRealisticIrisTexture(irisHex: string): THREE.CanvasTexture
 }
 
 /**
+ * Generates an anatomically lifelike mammalian animal eye texture (full iris with dark limbal border
+ * and natural dark/slit pupil — eliminates cartoon white sclera rings!).
+ */
+export function createRealisticAnimalEyeTexture(irisHex: string, felineSlit = false): THREE.CanvasTexture {
+  const [canvas, ctx] = makeCanvas(128);
+  if (ctx) {
+    const base = new THREE.Color(irisHex);
+    const darkRim = base.clone().multiplyScalar(0.24);
+    const richMid = base.clone().multiplyScalar(0.86);
+    const innerGlow = base.clone().lerp(new THREE.Color('#fff1d6'), 0.22);
+
+    const cx = 64;
+    const cy = 64;
+    const grad = ctx.createRadialGradient(cx, cy, 10, cx, cy, 62);
+    grad.addColorStop(0, `#${innerGlow.getHexString()}`);
+    grad.addColorStop(0.55, `#${richMid.getHexString()}`);
+    grad.addColorStop(0.84, `#${darkRim.getHexString()}`);
+    grad.addColorStop(1, '#09090b');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 128, 128);
+
+    // Subtle iris fibers
+    for (let k = 0; k < 72; k += 1) {
+      const a = (k / 72) * Math.PI * 2;
+      ctx.strokeStyle = k % 2 === 0 ? 'rgba(255,255,255,0.14)' : 'rgba(0,0,0,0.22)';
+      ctx.lineWidth = 1.0;
+      ctx.beginPath();
+      ctx.moveTo(cx + Math.cos(a) * 18, cy + Math.sin(a) * 18);
+      ctx.lineTo(cx + Math.cos(a) * 56, cy + Math.sin(a) * 56);
+      ctx.stroke();
+    }
+
+    // Realistic pupil (vertical elliptical slit for cats; deep dark round pupil for dog/rabbit/horse)
+    ctx.fillStyle = '#07080a';
+    ctx.beginPath();
+    if (felineSlit) {
+      ctx.ellipse(cx, cy, 11, 34, 0, 0, Math.PI * 2);
+    } else {
+      ctx.arc(cx, cy, 28, 0, Math.PI * 2);
+    }
+    ctx.fill();
+
+    // Soft studio specular catchlight baked lightly for living depth
+    ctx.fillStyle = 'rgba(255, 252, 245, 0.72)';
+    ctx.beginPath();
+    ctx.arc(cx + 14, cy - 14, 7.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
+    ctx.beginPath();
+    ctx.arc(cx - 12, cy + 16, 3.2, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+/**
  * Generates an organic dermis skin albedo map tinted to the exact genetic melanin level,
- * with subtle dermal undertones and optional facial freckles.
+ * used by procedural fallback when GLB is streaming.
  */
 export function createHumanSkinAlbedo(skinHex: string, freckles: boolean): THREE.CanvasTexture {
   const [canvas, ctx] = makeCanvas(512);
@@ -338,7 +448,6 @@ export function createHumanSkinAlbedo(skinHex: string, freckles: boolean): THREE
     ctx.fillStyle = skinHex;
     ctx.fillRect(0, 0, 512, 512);
 
-    // Subtle organic dermal capillary/melanin mottling
     for (let i = 0; i < 320; i += 1) {
       const x = seededNoise(i, 31) * 512;
       const y = seededNoise(i, 32) * 512;
@@ -350,7 +459,6 @@ export function createHumanSkinAlbedo(skinHex: string, freckles: boolean): THREE
       ctx.fill();
     }
 
-    // Optional facial freckles concentrated around mid-face front band (u ≈ 0.25 -> +Z front of loft, v ≈ 0.56)
     if (freckles) {
       ctx.fillStyle = 'rgba(122, 68, 36, 0.38)';
       for (let i = 0; i < 85; i += 1) {

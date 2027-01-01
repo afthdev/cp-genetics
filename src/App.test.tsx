@@ -14,8 +14,17 @@ describe('Cross Piece Genetics App UI (EN + Bahasa Indonesia + Simple/Lab)', () 
     expect(screen.getByRole('button', { name: /Simulasikan Persilangan/i })).toBeInTheDocument();
     expect(screen.getByText(/Hasil Kemungkinan Anak/i)).toBeInTheDocument();
 
-    // Open Traits & Health tab in Bahasa Indonesia
+    // Open Health & Inherited Risks accordion and toggle Miopia -> Tinggi (High)
+    fireEvent.click(screen.getByRole('button', { name: /Kesehatan & Risiko Turunan/i }));
+    expect(screen.getByText(/Miopia \(Rabun Jauh \/ Minus\)/i)).toBeInTheDocument();
+    expect(screen.getByText(/Asma & Alergi Atopik/i)).toBeInTheDocument();
+    expect(screen.getByText(/Diabetes Tipe 2/i)).toBeInTheDocument();
+    expect(screen.getByText(/Kolesterol Genetik \(LDLR\)/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Tinggi \(≤−6D\)/i }));
+
+    // Open Traits & Health tab in Bahasa Indonesia and confirm Miopia appears
     fireEvent.click(screen.getByRole('tab', { name: /Detail & Gejala/i }));
+    expect(screen.getByRole('heading', { name: /Miopia \(Rabun Jauh/i })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: /Anemia Sel Sabit/i })).toBeInTheDocument();
 
     // Open Lab DNA (Punnett) tab

@@ -784,6 +784,31 @@ button {
   padding-top: 4px;
 }
 
+.health-subhead {
+  display: block;
+  margin-top: 6px;
+  padding-top: 7px;
+  border-top: 1px dashed var(--border);
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--accent);
+}
+
+.health-subhead:first-of-type {
+  margin-top: 2px;
+  padding-top: 2px;
+  border-top: none;
+}
+
+.modal-attribution {
+  margin: 10px 0 0;
+  font-size: 11px;
+  color: var(--text-muted);
+  line-height: 1.45;
+}
+
 .tri-row {
   display: flex;
   flex-direction: column;
