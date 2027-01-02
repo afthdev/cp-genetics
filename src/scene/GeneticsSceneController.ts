@@ -4,7 +4,12 @@ import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer
 import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
-import type { AnimalAppearance, HumanAppearance, SubjectMode } from '../types/genetics';
+import type { AnimalAppearance, AnimalSpeciesId, HumanAppearance, SubjectMode } from '../types/genetics';
+import {
+  buildAnimalGlbCharacter,
+  getCachedAnimalGlbAsset,
+  loadAnimalGlbAsset,
+} from './animalGlbLoader';
 import { type AnimatedCharacterRig, buildAnimalCharacter, buildHumanCharacter } from './characterBuilders';
 import { type DnaBridgeRig, buildDnaBridge } from './dnaHelixBuilder';
 import {
@@ -325,6 +330,29 @@ export class GeneticsSceneController {
     return buildHumanCharacter(appearance, this.pbrTextures, isChild);
   }
 
+  private buildAnimalRig(appearance: AnimalAppearance, isOffspring: boolean): AnimatedCharacterRig {
+    const cached = getCachedAnimalGlbAsset(appearance.species);
+    if (cached) {
+      return buildAnimalGlbCharacter(appearance, cached, this.pbrTextures, isOffspring);
+    }
+    // Kick off async GLB stream for this species and upgrade seamlessly when ready
+    this.ensureAnimalGlbLoaded(appearance.species);
+    return buildAnimalCharacter(appearance, this.pbrTextures, isOffspring);
+  }
+
+  private ensureAnimalGlbLoaded(species: AnimalSpeciesId): void {
+    void loadAnimalGlbAsset(species).then((loaded) => {
+      if (this.disposed || !loaded) return;
+      if (
+        this.lastSpecimens?.mode === 'animal' &&
+        (this.lastSpecimens.maleAnimal?.species === species ||
+          this.lastSpecimens.femaleAnimal?.species === species)
+      ) {
+        this.rebuildRigs(this.lastSpecimens);
+      }
+    });
+  }
+
   private rebuildRigs(specimens: StageSpecimens): void {
     this.clearRigs();
 
@@ -343,15 +371,15 @@ export class GeneticsSceneController {
       }
     } else {
       if (specimens.maleAnimal) {
-        this.maleRig = buildAnimalCharacter(specimens.maleAnimal, this.pbrTextures, false);
+        this.maleRig = this.buildAnimalRig(specimens.maleAnimal, false);
         this.scene.add(this.maleRig.root);
       }
       if (specimens.femaleAnimal) {
-        this.femaleRig = buildAnimalCharacter(specimens.femaleAnimal, this.pbrTextures, false);
+        this.femaleRig = this.buildAnimalRig(specimens.femaleAnimal, false);
         this.scene.add(this.femaleRig.root);
       }
       if (specimens.offspringAnimal) {
-        this.offspringRig = buildAnimalCharacter(specimens.offspringAnimal, this.pbrTextures, true);
+        this.offspringRig = this.buildAnimalRig(specimens.offspringAnimal, true);
         this.scene.add(this.offspringRig.root);
       }
     }

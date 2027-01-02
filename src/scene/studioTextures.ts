@@ -5,6 +5,10 @@ export interface StudioPbrTextureSet {
   humanFleshAlbedo: THREE.CanvasTexture;
   humanFleshNormal: THREE.CanvasTexture;
   humanFleshRoughness: THREE.CanvasTexture;
+  // Anisotropic directional hair-strand maps
+  hairAlbedo: THREE.CanvasTexture;
+  hairNormal: THREE.CanvasTexture;
+  hairRoughness: THREE.CanvasTexture;
   // Procedural fallback / animal PBR maps
   skinBump: THREE.CanvasTexture;
   skinNormal: THREE.CanvasTexture;
@@ -309,10 +313,53 @@ export function createStudioPbrTextures(): StudioPbrTextureSet {
   }
   const fabricNormal = configureTexture(heightCanvasToNormalCanvas(fabCanvas, 1.2), 10, 10);
 
+  // 4. Anisotropic Longitudinal Hair-Strand Albedo, Normal & Roughness Maps
+  const [hairAlbCanvas, haCtx] = makeCanvas(256);
+  const [hairHCanvas, hhCtx] = makeCanvas(256);
+  const [hairRCanvas, hrCtx] = makeCanvas(256);
+  if (haCtx && hhCtx && hrCtx) {
+    haCtx.fillStyle = '#E8E6E2';
+    haCtx.fillRect(0, 0, 256, 256);
+    hhCtx.fillStyle = '#808080';
+    hhCtx.fillRect(0, 0, 256, 256);
+    hrCtx.fillStyle = '#909090';
+    hrCtx.fillRect(0, 0, 256, 256);
+
+    for (let x = 0; x < 256; x += 2) {
+      const n = seededNoise(x, 401);
+      const bright = Math.floor(194 + n * 58);
+      const hShade = Math.floor(62 + n * 132);
+      const rShade = Math.floor(110 + n * 70);
+      haCtx.strokeStyle = `rgb(${bright},${bright},${bright})`;
+      haCtx.lineWidth = 1.4;
+      hhCtx.strokeStyle = `rgb(${hShade},${hShade},${hShade})`;
+      hhCtx.lineWidth = 1.5;
+      hrCtx.strokeStyle = `rgb(${rShade},${rShade},${rShade})`;
+      hrCtx.lineWidth = 1.5;
+
+      const phase = seededNoise(x, 402) * Math.PI * 2;
+      const amp = 1.2 + seededNoise(x, 403) * 1.4;
+      for (const ctx of [haCtx, hhCtx, hrCtx]) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        for (let y = 0; y <= 256; y += 32) {
+          ctx.lineTo(x + Math.sin((y / 256) * Math.PI * 2 + phase) * amp, y);
+        }
+        ctx.stroke();
+      }
+    }
+  }
+  const hairAlbedo = configureTexture(hairAlbCanvas, 1, 1, true);
+  const hairNormal = configureTexture(heightCanvasToNormalCanvas(hairHCanvas, 2.6), 1, 1);
+  const hairRoughness = configureTexture(hairRCanvas, 1, 1);
+
   return {
     humanFleshAlbedo,
     humanFleshNormal,
     humanFleshRoughness,
+    hairAlbedo,
+    hairNormal,
+    hairRoughness,
     skinBump,
     skinNormal,
     skinRoughness,
@@ -323,6 +370,9 @@ export function createStudioPbrTextures(): StudioPbrTextureSet {
       humanFleshAlbedo.dispose();
       humanFleshNormal.dispose();
       humanFleshRoughness.dispose();
+      hairAlbedo.dispose();
+      hairNormal.dispose();
+      hairRoughness.dispose();
       skinBump.dispose();
       skinNormal.dispose();
       skinRoughness.dispose();
@@ -338,36 +388,55 @@ export function createStudioPbrTextures(): StudioPbrTextureSet {
  * (deep pupil, warm collarette ring, stromal radial fibers, and crisp dark limbal ring).
  */
 export function createRealisticIrisTexture(irisHex: string): THREE.CanvasTexture {
-  const [canvas, ctx] = makeCanvas(128);
+  const [canvas, ctx] = makeCanvas(256);
   if (ctx) {
     const base = new THREE.Color(irisHex);
-    const darkLimbal = base.clone().multiplyScalar(0.32);
-    const brightMid = base.clone().lerp(new THREE.Color('#ffffff'), 0.16);
-    const collarette = base.clone().lerp(new THREE.Color('#d4a359'), 0.30);
+    const hsl = { h: 0, s: 0, l: 0 };
+    base.getHSL(hsl);
+    // Boost iris chromatic clarity slightly so Brown, Hazel, Green & Blue read vividly at full-body Trio distance
+    const vivid = new THREE.Color().setHSL(
+      hsl.h,
+      Math.min(1, hsl.s * 1.28 + 0.08),
+      Math.max(0.24, Math.min(0.56, hsl.l * 1.15))
+    );
+    const darkLimbal = vivid.clone().multiplyScalar(0.26);
+    const brightMid = vivid.clone().lerp(new THREE.Color('#ffffff'), 0.22);
+    const collarette = vivid.clone().lerp(new THREE.Color('#e2b15b'), 0.28);
 
-    const cx = 64;
-    const cy = 64;
-    const grad = ctx.createRadialGradient(cx, cy, 8, cx, cy, 62);
-    grad.addColorStop(0, '#090B0E');
-    grad.addColorStop(0.31, '#090B0E');
-    grad.addColorStop(0.36, `#${collarette.getHexString()}`);
-    grad.addColorStop(0.62, `#${brightMid.getHexString()}`);
-    grad.addColorStop(0.86, `#${base.getHexString()}`);
-    grad.addColorStop(1, `#${darkLimbal.getHexString()}`);
+    const cx = 128;
+    const cy = 128;
+    const grad = ctx.createRadialGradient(cx, cy, 14, cx, cy, 124);
+    grad.addColorStop(0, '#07080B');
+    grad.addColorStop(0.30, '#07080B');
+    grad.addColorStop(0.35, `#${collarette.getHexString()}`);
+    grad.addColorStop(0.60, `#${brightMid.getHexString()}`);
+    grad.addColorStop(0.84, `#${vivid.getHexString()}`);
+    grad.addColorStop(0.95, `#${darkLimbal.getHexString()}`);
+    grad.addColorStop(1, '#121318');
     ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, 128, 128);
+    ctx.fillRect(0, 0, 256, 256);
 
-    for (let k = 0; k < 104; k += 1) {
-      const a = (k / 104) * Math.PI * 2;
-      const rInner = 22 + seededNoise(k, 71) * 4;
-      const rOuter = 54 + seededNoise(k, 72) * 5;
-      ctx.strokeStyle = k % 3 === 0 ? 'rgba(255,255,255,0.22)' : 'rgba(0,0,0,0.20)';
-      ctx.lineWidth = 1.0;
+    for (let k = 0; k < 140; k += 1) {
+      const a = (k / 140) * Math.PI * 2;
+      const rInner = 40 + seededNoise(k, 71) * 10;
+      const rOuter = 110 + seededNoise(k, 72) * 10;
+      ctx.strokeStyle = k % 3 === 0 ? 'rgba(255,255,255,0.26)' : 'rgba(0,0,0,0.22)';
+      ctx.lineWidth = 1.6;
       ctx.beginPath();
       ctx.moveTo(cx + Math.cos(a) * rInner, cy + Math.sin(a) * rInner);
       ctx.lineTo(cx + Math.cos(a) * rOuter, cy + Math.sin(a) * rOuter);
       ctx.stroke();
     }
+
+    // Crisp lifelike studio softbox specular glint in upper-right iris quadrant
+    ctx.fillStyle = 'rgba(255, 253, 248, 0.88)';
+    ctx.beginPath();
+    ctx.arc(cx + 28, cy - 28, 13, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.42)';
+    ctx.beginPath();
+    ctx.arc(cx - 24, cy + 30, 5.5, 0, Math.PI * 2);
+    ctx.fill();
   }
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;

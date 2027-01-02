@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { BookOpen, ShieldCheck, X } from 'lucide-react';
+import { ANIMAL_MODEL_ATTRIBUTION_EN, ANIMAL_MODEL_ATTRIBUTION_ID } from '../scene/animalGlbLoader';
 import { HUMAN_MODEL_ATTRIBUTION_EN, HUMAN_MODEL_ATTRIBUTION_ID } from '../scene/humanGlbLoader';
 import { type Language, UI_TEXT } from '../i18n/ui';
 
@@ -59,7 +60,8 @@ export function BiologyModal({ lang, open, onClose }: BiologyModalProps) {
             </p>
           </div>
           <p className="modal-attribution">
-            {lang === 'id' ? HUMAN_MODEL_ATTRIBUTION_ID : HUMAN_MODEL_ATTRIBUTION_EN}
+            {lang === 'id' ? HUMAN_MODEL_ATTRIBUTION_ID : HUMAN_MODEL_ATTRIBUTION_EN}{' '}
+            {lang === 'id' ? ANIMAL_MODEL_ATTRIBUTION_ID : ANIMAL_MODEL_ATTRIBUTION_EN}
           </p>
         </div>
       </div>

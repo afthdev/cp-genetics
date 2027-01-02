@@ -187,20 +187,31 @@ export function createAnimalCoatTexture(appearance: AnimalAppearance): THREE.Can
       ctx.fill();
     }
   } else if (p === 'tobiano') {
-    // Smooth large pinto white patches crossing dorsal spine
+    // Organic large pinto white saddle/flank clouds
     ctx.fillStyle = appearance.accentHex;
     ctx.beginPath();
-    ctx.ellipse(width * 0.32, height * 0.35, 110, 145, 0.25, 0, Math.PI * 2);
+    ctx.ellipse(width * 0.36, height * 0.48, 84, 128, 0.25, 0, Math.PI * 2);
     ctx.fill();
     ctx.beginPath();
-    ctx.ellipse(width * 0.78, height * 0.55, 95, 130, -0.2, 0, Math.PI * 2);
+    ctx.ellipse(width * 0.44, height * 0.62, 68, 92, -0.35, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.ellipse(width * 0.72, height * 0.42, 64, 96, -0.2, 0, Math.PI * 2);
     ctx.fill();
   } else if (p === 'overo') {
-    // Horizontal jagged white frame patches on sides (dorsal midline remains colored)
+    // Organic irregular frame-overo white flank blotches (leaving colored back & legs!)
     ctx.fillStyle = appearance.accentHex;
-    for (let i = 0; i < 14; i++) {
+    for (let i = 0; i < 9; i++) {
       ctx.beginPath();
-      ctx.ellipse(width * 0.15 + rand() * width * 0.7, height * 0.42 + rand() * height * 0.24, 34 + rand() * 44, 16 + rand() * 24, (rand() - 0.5) * 0.5, 0, Math.PI * 2);
+      ctx.ellipse(
+        width * 0.22 + rand() * width * 0.48,
+        height * 0.42 + rand() * height * 0.22,
+        28 + rand() * 34,
+        24 + rand() * 34,
+        rand() * Math.PI,
+        0,
+        Math.PI * 2
+      );
       ctx.fill();
     }
   }
